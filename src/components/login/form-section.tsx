@@ -1,7 +1,14 @@
+
 "use client";
 
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { motion, type Variants } from "framer-motion";
-import Link from "next/link";
+
+import {
+  useLoginMutation,
+  useLazyGetMeQuery,
+} from "@/features/auth/authApi";
 
 const itemVariants: Variants = {
   hidden: { opacity: 0, y: 24 },
@@ -13,23 +20,58 @@ const itemVariants: Variants = {
 };
 
 export function FormSection() {
+  const router = useRouter();
+
+  const [login, { isLoading, error }] = useLoginMutation();
+  const [getMe] = useLazyGetMeQuery();
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [formError, setFormError] = useState("");
+
+  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setFormError("");
+
+    try {
+      // 1. Send email and password to the backend
+      await login({ email, password }).unwrap();
+
+      // 2. Get the authenticated user's information
+      await getMe().unwrap();
+
+      // 3. Navigate after successful authentication
+      router.push("/");
+    } catch (err) {
+      console.error("Login failed:", err);
+      setFormError("Invalid email or password. Please try again.");
+    }
+  };
+
   return (
     <motion.div variants={itemVariants} className="w-full">
       <div className="theme-terminal ml-auto w-full max-w-2xl rounded-[1.6rem] border border-border bg-card/90 shadow-[0_30px_80px_-30px_hsl(var(--primary)/0.45)] backdrop-blur">
+
         <div className="flex items-center border-b border-border px-4 py-3">
-          <span className="text-sm text-muted-foreground">account-access</span>
+          <span className="text-sm text-muted-foreground">
+            account-access
+          </span>
         </div>
 
-        <form className="space-y-4 p-6 sm:p-8">
+        <form onSubmit={handleLogin} className="space-y-4 p-6 sm:p-8">
           <div className="space-y-2">
             <label className="text-sm font-medium text-foreground">
               Email address
             </label>
+
             <input
               type="email"
               name="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               placeholder="alex@university.edu"
-              className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+              className="..."
             />
           </div>
 
@@ -37,20 +79,29 @@ export function FormSection() {
             <label className="text-sm font-medium text-foreground">
               Password
             </label>
+
             <input
               type="password"
               name="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+              className="..."
             />
           </div>
 
-          <Link
-            href="/"
-            className="theme-button-primary mt-2 flex w-full items-center justify-center px-6 py-3 font-medium transition-all"
+          {formError && (
+            <p className="text-sm text-red-500">{formError}</p>
+          )}
+
+          <button
+            type="submit"
+            disabled={isLoading}
+            className="theme-button-primary mt-2 flex w-full items-center justify-center px-6 py-3 font-medium transition-all disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Login
-          </Link>
+            {isLoading ? "Logging in..." : "Login"}
+          </button>
         </form>
       </div>
     </motion.div>
