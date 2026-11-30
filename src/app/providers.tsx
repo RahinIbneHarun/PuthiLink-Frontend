@@ -6,6 +6,7 @@ import { io } from "next/cache";
 
 import { makeStore } from "@/lib/store";
 
+//Makes the Redux store available to React
 export default function Providers({
   children,
 }: {

@@ -10,6 +10,9 @@ import type {
   RootState,
 } from "@/lib/store";
 
+
+//Provides typed Redux hooks
+
 export const useAppDispatch =
   useDispatch.withTypes<AppDispatch>();
 

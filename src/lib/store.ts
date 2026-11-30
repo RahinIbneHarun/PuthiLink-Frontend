@@ -1,6 +1,7 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { baseApi } from "@/services/baseApi";
 
+//Registers reducers and middleware
 export const makeStore = () => {
   return configureStore({
     reducer: {

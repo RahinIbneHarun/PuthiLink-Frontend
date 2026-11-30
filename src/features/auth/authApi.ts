@@ -16,6 +16,7 @@ export interface AuthUser {
   role: string;
 }
 
+// Defines authentication API operations
 export const authApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     login: builder.mutation<LoginResponse, LoginRequest>({
