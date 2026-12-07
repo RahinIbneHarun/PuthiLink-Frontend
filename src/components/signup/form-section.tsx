@@ -41,7 +41,9 @@ export function FormSection() {
     }
 
     try {
-      await register({ name: fullName.trim(), email, password }).unwrap();
+      // Backend stores names as first_name / last_name (users table).
+      const [firstName = "", ...rest] = fullName.trim().split(/\s+/);
+      await register({ firstName, lastName: rest.join(" "), email, password }).unwrap();
     } catch {
       setFormError("Couldn't create the account. Please try again.");
       return;

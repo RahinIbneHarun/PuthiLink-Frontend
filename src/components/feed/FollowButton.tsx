@@ -19,7 +19,7 @@ export function FollowButton({
     <button
       type="button"
       // Optimistic: the mutation flips the list immediately and rolls back on failure.
-      onClick={() => toggleFollow(creatorId)}
+      onClick={() => toggleFollow({ id: creatorId, following: isFollowing })}
       aria-pressed={isFollowing}
       className={cn(
         "inline-flex h-7 items-center gap-1 rounded-full px-3 text-xs font-semibold transition-colors",

@@ -74,9 +74,19 @@ export const socialApi = baseApi.injectEndpoints({
       providesTags: ["Follow"],
     }),
 
-    toggleFollow: builder.mutation<{ following: string[]; isFollowing: boolean }, string>({
-      query: (id) => ({ url: ROUTES.follow(id), method: "POST" }),
-      async onQueryStarted(id, { dispatch, queryFulfilled }) {
+    /**
+     * POST /users/:id/follow follows, DELETE unfollows — the caller passes
+     * its current state so the mutation knows which verb to use.
+     */
+    toggleFollow: builder.mutation<
+      { following: string[]; isFollowing: boolean },
+      { id: string; following: boolean }
+    >({
+      query: ({ id, following }) => ({
+        url: ROUTES.follow(id),
+        method: following ? "DELETE" : "POST",
+      }),
+      async onQueryStarted({ id }, { dispatch, queryFulfilled }) {
         // Optimistic: flip the Follow button immediately, reconcile on settle.
         const patch = dispatch(
           socialApi.util.updateQueryData("getFollowing", undefined, (draft) => {

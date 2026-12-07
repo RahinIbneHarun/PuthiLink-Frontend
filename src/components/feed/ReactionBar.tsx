@@ -28,7 +28,8 @@ export function ReactionBar({ post }: { post: FeedPost }) {
             key={type}
             type="button"
             whileTap={{ scale: 0.9 }}
-            onClick={() => setReaction({ postId: post.id, reaction: type })}
+            // Clicking the active reaction removes it (DELETE /posts/:id/react).
+            onClick={() => setReaction({ postId: post.id, reaction: active ? null : type })}
             aria-pressed={active}
             title={active ? `Remove ${label}` : label}
             aria-label={`${label}, ${counts[type]}`}

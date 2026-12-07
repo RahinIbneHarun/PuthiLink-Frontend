@@ -6,15 +6,21 @@ import type { PostAttachment } from "@/interfaces/feed.interface";
 import { attachmentKind, formatBytes, loadFile } from "@/lib/profile/attachments";
 import { cn } from "@/lib/utils";
 
-/** Loads a stored attachment and exposes it as a temporary object URL (revoked on cleanup). */
-function useAttachmentUrl(id: string) {
-  const [url, setUrl] = useState<string | null>(null);
+/**
+ * Resolves an attachment's bytes: server URL (post_media.file_url) when the
+ * backend has it, otherwise the legacy IndexedDB blob for local-only drafts
+ * (loaded into a temporary object URL, revoked on cleanup).
+ */
+function useAttachmentUrl(attachment: PostAttachment) {
+  const remote = attachment.url;
+  const [local, setLocal] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
 
   useEffect(() => {
+    if (remote) return; // server-backed: the URL is already the answer
     let cancelled = false;
     let objectUrl: string | undefined;
-    loadFile(id)
+    loadFile(attachment.id)
       .then((blob) => {
         if (cancelled) return;
         if (!blob) {
@@ -22,16 +28,17 @@ function useAttachmentUrl(id: string) {
           return;
         }
         objectUrl = URL.createObjectURL(blob);
-        setUrl(objectUrl);
+        setLocal(objectUrl);
       })
       .catch(() => !cancelled && setMissing(true));
     return () => {
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [id]);
+  }, [attachment.id, remote]);
 
-  return { url, missing };
+  if (remote) return { url: remote, missing: false };
+  return { url: local, missing };
 }
 
 function Unavailable({ name }: { name: string }) {
@@ -43,7 +50,7 @@ function Unavailable({ name }: { name: string }) {
 }
 
 function MediaItem({ attachment, single }: { attachment: PostAttachment; single: boolean }) {
-  const { url, missing } = useAttachmentUrl(attachment.id);
+  const { url, missing } = useAttachmentUrl(attachment);
   const [open, setOpen] = useState(false);
   const kind = attachmentKind(attachment.type);
 
@@ -109,7 +116,7 @@ function Lightbox({ url, name, onClose }: { url: string; name: string; onClose: 
 }
 
 function FileItem({ attachment }: { attachment: PostAttachment }) {
-  const { url, missing } = useAttachmentUrl(attachment.id);
+  const { url, missing } = useAttachmentUrl(attachment);
 
   return (
     <a
@@ -135,7 +142,7 @@ function FileItem({ attachment }: { attachment: PostAttachment }) {
 
 /** Square preview of a stored photo, for the profile's Photos card. */
 export function AttachmentThumb({ attachment }: { attachment: PostAttachment }) {
-  const { url, missing } = useAttachmentUrl(attachment.id);
+  const { url, missing } = useAttachmentUrl(attachment);
   const box = "aspect-square w-full bg-gray-200 dark:bg-white/10";
   if (missing) return <div className={box} />;
   if (!url) return <div className={cn(box, "animate-pulse")} aria-hidden />;

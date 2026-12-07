@@ -84,6 +84,8 @@ export interface PostAttachment {
   name: string;
   type: string; // MIME type, e.g. "image/png"
   size: number; // bytes
+  /** Server URL of the stored file (post_media.file_url); absent for legacy local-only blobs. */
+  url?: string;
 }
 
 /** A post written from the profile's Add Post page. It lives on the profile only, not in the feed. */

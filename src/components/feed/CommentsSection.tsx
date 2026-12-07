@@ -12,7 +12,7 @@ import { Sheet,
 import { useAddCommentMutation, useDeleteCommentMutation } from "@/features/posts/postsApi";
 import type { FeedComment } from "@/interfaces/feed.interface";
 import { relativeTime } from "@/lib/feed/utils";
-import { useCreator } from "@/lib/feed/use-creators";
+import { useCreator, useCurrentUserId } from "@/lib/feed/use-creators";
 import { usePostComments } from "@/lib/feed/use-posts";
 import { CreatorAvatar } from "./CreatorAvatar";
 
@@ -150,7 +150,10 @@ function CommentItem({ comment }: { comment: FeedComment }) {
   const [deleteComment] = useDeleteCommentMutation();
   const [expanded, setExpanded] = useState(false);
   const author = useCreator(comment.authorId);
-  const isMine = !comment.authorId;
+  const currentUserId = useCurrentUserId();
+  // Backend comments always carry a user_id, so ownership is a comparison;
+  // the `!authorId` fallback covers payloads where it's omitted for "me".
+  const isMine = !comment.authorId || comment.authorId === currentUserId;
   const isLong = comment.text.length > CLAMP_CHARS;
   const text = isLong && !expanded ? `${comment.text.slice(0, CLAMP_CHARS).trimEnd()}…` : comment.text;
 

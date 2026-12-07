@@ -7,15 +7,13 @@ import { Loader2, X } from "lucide-react";
 import { CreatorAvatar } from "@/components/feed/CreatorAvatar";
 import { FollowButton } from "@/components/feed/FollowButton";
 import { PostCard } from "@/components/feed/PostCard";
+import { useGetFeedQuery } from "@/features/posts/postsApi";
 import { useAppSelector } from "@/hooks/redux";
 import type { FeedFilters } from "@/interfaces/feed.interface";
 import { filtersFromParams, filtersToQuery, matchesFilters, rankPosts } from "@/lib/feed/utils";
 import { useCreatorMap } from "@/lib/feed/use-creators";
-import { useAllPosts } from "@/lib/feed/use-posts";
 
-const PAGE_SIZE = 3;
-
-/** The newsfeed list: URL filters, hidden/affinity preferences, infinite scroll. */
+/** The newsfeed list: URL filters, hidden/affinity preferences, cursor pagination. */
 export function Newsfeed() {
   const params = useSearchParams();
   const filters = useMemo(() => filtersFromParams(params), [params]);
@@ -24,51 +22,64 @@ export function Newsfeed() {
   const creatorAffinity = useAppSelector((s) => s.feedUi.creatorAffinity);
   const creatorById = useCreatorMap();
 
-  const allPosts = useAllPosts();
+  // Cursor of the next backend page; null while on the first page.
+  const [cursor, setCursor] = useState<string | null>(null);
+  const { data: page, isFetching, isError } = useGetFeedQuery({ cursor, filters });
 
   const posts = useMemo(() => {
-    const visible = allPosts.filter(
+    // Server filters are sent as query params; this client pass keeps the
+    // UI correct even if the backend ignores one (and powers the version
+    // filter, which has no backend column).
+    const visible = (page?.items ?? []).filter(
       (p) =>
         !hidden.includes(p.id) &&
         matchesFilters(p, filters, creatorById.get(p.creatorId)?.name),
     );
     return rankPosts(visible, topicAffinity, creatorAffinity);
-  }, [allPosts, filters, hidden, topicAffinity, creatorAffinity, creatorById]);
+  }, [page, filters, hidden, topicAffinity, creatorAffinity, creatorById]);
 
-  // Infinite scroll: reveal the next page when the sentinel comes into view.
-  const [limit, setLimit] = useState(PAGE_SIZE);
-  const [loadingMore, setLoadingMore] = useState(false);
+  // Infinite scroll: ask for the next cursor when the sentinel appears.
   const sentinel = useRef<HTMLDivElement>(null);
-  const hasMore = limit < posts.length;
+  const nextCursor = page?.nextCursor ?? null;
+  const loadingMore = isFetching && cursor !== null;
 
-  // Reset the page when the filters change (adjust-during-render pattern).
+  // Restart from page one whenever the filters change (adjust-during-render).
   const filterKey = params.toString();
   const [prevFilterKey, setPrevFilterKey] = useState(filterKey);
   if (filterKey !== prevFilterKey) {
     setPrevFilterKey(filterKey);
-    setLimit(PAGE_SIZE);
+    setCursor(null);
   }
 
   useEffect(() => {
     const el = sentinel.current;
-    if (!el || !hasMore) return;
+    if (!el || !nextCursor || loadingMore) return;
     const io = new IntersectionObserver(
       ([entry]) => {
-        if (!entry.isIntersecting || loadingMore) return;
-        setLoadingMore(true);
-        // Stand-in for a paginated fetch.
-        setTimeout(() => {
-          setLimit((l) => l + PAGE_SIZE);
-          setLoadingMore(false);
-        }, 400);
+        if (entry.isIntersecting && nextCursor) setCursor(nextCursor);
       },
       { rootMargin: "600px 0px" },
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [hasMore, loadingMore]);
+  }, [nextCursor, loadingMore]);
 
   const creator = filters.creator ? creatorById.get(filters.creator) : undefined;
+
+  if (isError) {
+    return (
+      <div className="mx-auto max-w-[52rem] rounded-2xl border border-dashed border-border p-12 text-center">
+        <h3 className="font-semibold">Couldn&apos;t load the feed</h3>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Check your connection and the API, then refresh the page.
+        </p>
+      </div>
+    );
+  }
+
+  if (!page) {
+    return <FeedSkeleton />;
+  }
 
   return (
     <div className="mx-auto max-w-[52rem] space-y-4">
@@ -87,7 +98,7 @@ export function Newsfeed() {
 
       <ActiveFilters filters={filters} />
 
-      {posts.slice(0, limit).map((post) => (
+      {posts.map((post) => (
         <PostCard key={post.id} post={post} />
       ))}
 
@@ -102,7 +113,7 @@ export function Newsfeed() {
       )}
 
       <div ref={sentinel} className="flex justify-center py-6">
-        {hasMore ? (
+        {nextCursor ? (
           <Loader2 className="size-5 animate-spin text-muted-foreground" aria-label="Loading more" />
         ) : (
           posts.length > 0 && <p className="text-xs text-muted-foreground">You&apos;re all caught up ✨</p>
