@@ -1,11 +1,13 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { baseApi } from "@/services/baseApi";
+import feedUiReducer from "@/features/feed/feedUiSlice";
 
 //Registers reducers and middleware
 export const makeStore = () => {
   return configureStore({
     reducer: {
       [baseApi.reducerPath]: baseApi.reducer,
+      feedUi: feedUiReducer,
     },
 
     middleware: (getDefaultMiddleware) =>

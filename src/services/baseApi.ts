@@ -9,5 +9,19 @@ export const baseApi = createApi({
         credentials: "include",//Enables cookie transmission
     }),
 
+    // Cache tags shared by every injected endpoint. Required because createApi's
+    // TagTypes default is `never` — endpoints can't reference tags not listed here.
+    tagTypes: [
+        "Post",
+        "Saved",
+        "Comment",
+        "Profile",
+        "Creator",
+        "Friend",
+        "Follow",
+        "Notification",
+        "Verification",
+    ],
+
     endpoints: () => ({}),
 })
