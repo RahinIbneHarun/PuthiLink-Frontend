@@ -73,7 +73,9 @@ function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: 
       className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${checked ? "bg-primary" : "bg-muted-foreground/30"}`}
     >
       <span
-        className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-transform ${checked ? "translate-x-[22px]" : "translate-x-0.5"}`}
+        className={`absolute left-0.5 top-0.5 size-5 rounded-full bg-white shadow transition-transform ${
+          checked ? "translate-x-5" : "translate-x-0"
+        }`}
       />
     </button>
   );

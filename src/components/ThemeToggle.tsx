@@ -16,14 +16,16 @@ export function ThemeToggle() {
   return (
     <button
       id="theme-toggle"
+      type="button"
       aria-label={`Switch to ${isDark ? "light" : "dark"} mode`}
+      aria-pressed={isDark}
       onClick={() => setTheme(isDark ? "light" : "dark")}
-      className={`relative flex h-9 w-9 items-center justify-center border transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-        isDark 
+      className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card ${
+        isDark
           ? "border-border bg-card text-foreground hover:bg-accent hover:text-primary"
           : "border-border bg-card text-foreground hover:bg-secondary hover:text-primary"
       }`}
-    >
+>
       <svg
         xmlns="http://www.w3.org/2000/svg"
         width="18"

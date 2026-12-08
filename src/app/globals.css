@@ -172,14 +172,16 @@ body {
 }
 
 .theme-grid {
-  background-image: none;
+  background-image:
+    linear-gradient(hsl(var(--primary) / 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, hsl(var(--primary) / 0.06) 1px, transparent 1px);
+  background-size: 18px 18px;
 }
 
 .dark .theme-grid {
   background-image:
     linear-gradient(hsl(var(--foreground) / 0.08) 1px, transparent 1px),
     linear-gradient(90deg, hsl(var(--foreground) / 0.08) 1px, transparent 1px);
-  background-size: 18px 18px;
 }
 
 .theme-nav {
