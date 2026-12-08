@@ -44,30 +44,46 @@ function Newsfeed() {
   }, [allPosts, filters, hidden, topicAffinity, creatorAffinity]);
 
   // Infinite scroll: reveal the next page when the sentinel comes into view.
-  const [limit, setLimit] = useState(PAGE_SIZE);
+  const queryKey = params.toString();
+  const queryKeyRef = useRef(queryKey);
+  useEffect(() => {
+    queryKeyRef.current = queryKey;
+  }, [queryKey]);
+
+  const [pageState, setPageState] = useState({ queryKey, limit: PAGE_SIZE });
+  const limit = pageState.queryKey === queryKey ? pageState.limit : PAGE_SIZE;
   const [loadingMore, setLoadingMore] = useState(false);
   const sentinel = useRef<HTMLDivElement>(null);
   const hasMore = limit < posts.length;
 
-  useEffect(() => setLimit(PAGE_SIZE), [params]);
-
   useEffect(() => {
     const el = sentinel.current;
     if (!el || !hasMore) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const io = new IntersectionObserver(
       ([entry]) => {
         if (!entry.isIntersecting || loadingMore) return;
         setLoadingMore(true);
         // Stand-in for a paginated fetch.
-        setTimeout(() => {
-          setLimit((l) => l + PAGE_SIZE);
+        const observedQueryKey = queryKeyRef.current;
+        timer = setTimeout(() => {
+          setPageState((current) => ({
+            queryKey: observedQueryKey,
+            limit:
+              (current.queryKey === observedQueryKey
+                ? current.limit
+                : PAGE_SIZE) + PAGE_SIZE,
+          }));
           setLoadingMore(false);
         }, 400);
       },
       { rootMargin: "600px 0px" },
     );
     io.observe(el);
-    return () => io.disconnect();
+    return () => {
+      io.disconnect();
+      if (timer) clearTimeout(timer);
+    };
   }, [hasMore, loadingMore]);
 
   const creator = filters.creator ? getCreator(filters.creator) : undefined;
@@ -107,7 +123,7 @@ function Newsfeed() {
         {hasMore ? (
           <Loader2 className="size-5 animate-spin text-muted-foreground" aria-label="Loading more" />
         ) : (
-          posts.length > 0 && <p className="text-xs text-muted-foreground">You're all caught up ✨</p>
+          posts.length > 0 && <p className="text-xs text-muted-foreground">You&apos;re all caught up ✨</p>
         )}
       </div>
     </div>

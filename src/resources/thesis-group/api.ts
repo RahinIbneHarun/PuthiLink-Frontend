@@ -1,7 +1,25 @@
 import { API_SERVICE } from "@/config/axios-config";
-import { ThesisGroup as AdminThesisGroup } from "@/components/Admin/types";
-import { ThesisStatus } from "@/components/Supervisor/types";
-import { AxiosError } from "axios";
+import type { AxiosError } from "axios";
+
+export type ThesisStatus =
+  | "submitted"
+  | "action_needed"
+  | "resubmitted"
+  | "completed"
+  | "pending"
+  | "approved"
+  | "rejected";
+
+export interface SupervisorThesisGroup {
+  id: string;
+  semesterId: string;
+  supervisorId: string;
+  name: string;
+  domain: string;
+  groupNo: string;
+  supervisorGroup?: string;
+  status: ThesisStatus;
+}
 
 interface SupervisorGroupStudent {
   studentId: string;
@@ -255,7 +273,7 @@ const deriveStatus = (group: SupervisorGroupResponse): ThesisStatus => {
   return group.status;
 };
 
-const toUiGroup = (group: SupervisorGroupResponse): any => ({
+const toUiGroup = (group: SupervisorGroupResponse): SupervisorThesisGroup => ({
   id: group.id,
   semesterId: group.semesterId,
   supervisorId: group.supervisorId,
@@ -346,7 +364,7 @@ const toAdminUiGroup = (group: AdminThesisGroupResponse): ThesisGroup => {
 export const getSupervisorGroupsApi = async (options?: {
   supervisorId?: string;
   semesterId?: string;
-}): Promise<ThesisGroup[]> => {
+}): Promise<SupervisorThesisGroup[]> => {
   try {
     const { supervisorId, semesterId } = options ?? {};
     const params: Record<string, string> = {};
@@ -374,7 +392,7 @@ export const getSupervisorGroupsApi = async (options?: {
 
 export const getAdminThesisGroupsApi = async (options?: {
   semesterId?: string;
-}): Promise<AdminThesisGroup[]> => {
+}): Promise<ThesisGroup[]> => {
   try {
     const params: Record<string, string> = {};
 

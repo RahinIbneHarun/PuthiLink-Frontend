@@ -1,26 +1,247 @@
 @import "tailwindcss";
-
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@import "tw-animate-css";
+@config "../../tailwind.config.js";
+@plugin "@tailwindcss/typography";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
+@layer base {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --muted: 300 46% 95%;
+    --border: 300 40% 90%;
+    --primary: 300 100% 14%;
+    --background: 300 40% 97%;
+    --foreground: 300 24% 14%;
+    --card: 300 40% 100%;
+    --card-foreground: 300 26% 18%;
+    --popover: 300 40% 100%;
+    --popover-foreground: 300 26% 18%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 300 94% 24%;
+    --secondary-foreground: 0 0% 100%;
+    --muted-foreground: 300 24% 45%;
+    --accent: 300 100% 22%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 340 100% 64%;
+    --destructive-foreground: 0 0% 100%;
+    --input: 300 20% 96%;
+    --ring: 300 100% 17%;
+    --chart-1: 300 100% 14%;
+    --chart-2: 300 88% 24%;
+    --chart-3: 300 70% 34%;
+    --chart-4: 300 50% 42%;
+    --chart-5: 300 90% 20%;
+    --radius: 0.625rem;
+    --sidebar: 300 30% 98%;
+    --sidebar-foreground: 300 24% 16%;
+    --sidebar-primary: 300 100% 14%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 300 100% 25%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 300 40% 91%;
+    --sidebar-ring: 300 100% 17%;
+    --sidebar-background: 300 30% 98%;
+  }
+
+  .dark {
+    --background: 300 24% 8%;
+    --foreground: 300 10% 95%;
+    --muted: 300 18% 18%;
+    --border: 300 20% 20%;
+    --primary: 300 100% 14%;
+    --card: 300 24% 12%;
+    --card-foreground: 300 12% 96%;
+    --popover: 300 24% 12%;
+    --popover-foreground: 300 12% 96%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 300 92% 24%;
+    --secondary-foreground: 300 12% 96%;
+    --muted-foreground: 300 18% 66%;
+    --accent: 300 100% 22%;
+    --accent-foreground: 300 12% 96%;
+    --destructive: 340 100% 64%;
+    --destructive-foreground: 300 12% 96%;
+    --input: 300 18% 20%;
+    --ring: 300 100% 14%;
+    --chart-1: 300 100% 14%;
+    --chart-2: 300 88% 24%;
+    --chart-3: 300 70% 34%;
+    --chart-4: 300 58% 28%;
+    --chart-5: 300 90% 20%;
+    --sidebar: 300 24% 10%;
+    --sidebar-foreground: 300 12% 96%;
+    --sidebar-primary: 300 100% 14%;
+    --sidebar-primary-foreground: 300 24% 8%;
+    --sidebar-accent: 300 90% 18%;
+    --sidebar-accent-foreground: 300 12% 96%;
+    --sidebar-border: 300 24% 16%;
+    --sidebar-ring: 300 100% 14%;
+    --sidebar-background: 300 24% 10%;
+  }
+
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html,
+  body {
+    min-height: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  .font-cambria {
+    font-family: "Cambria", "Georgia", "Times New Roman", serif;
+  }
+
+  .theme-shell {
+    background: linear-gradient(
+      135deg,
+      hsl(var(--primary) / 0.12),
+      hsl(var(--primary) / 0.06)
+    );
+    border: 1px solid hsl(var(--border));
+    border-radius: 1.5rem;
+    box-shadow: 0 20px 60px hsl(var(--primary) / 0.08);
+  }
+
+  .dark .theme-shell {
+    background:
+      radial-gradient(
+        circle at top center,
+        hsl(var(--primary) / 0.24),
+        transparent 28%
+      ),
+      linear-gradient(
+        180deg,
+        hsl(var(--background)),
+        hsl(var(--background))
+      );
+    border-color: hsl(var(--border));
+  }
+
+  .theme-grid {
+    background-image:
+      linear-gradient(hsl(var(--primary) / 0.08) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(var(--primary) / 0.08) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+
+  .dark .theme-grid {
+    background-image:
+      linear-gradient(
+        hsl(var(--foreground) / 0.08) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        90deg,
+        hsl(var(--foreground) / 0.08) 1px,
+        transparent 1px
+      );
+    background-size: 18px 18px;
+  }
+
+  .theme-nav {
+    background: hsl(var(--card) / 0.9);
+    border-bottom: 1px solid hsl(var(--border));
+    border-bottom-right-radius: 1rem;
+    border-bottom-left-radius: 1rem;
+    backdrop-filter: blur(14px);
+  }
+
+  .dark .theme-nav {
+    background: hsl(var(--popover) / 0.92);
+  }
+
+  .theme-terminal {
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    border-radius: 1.25rem;
+    box-shadow: 0 18px 40px hsl(var(--primary) / 0.08);
+  }
+
+  .dark .theme-terminal {
+    box-shadow: 0 20px 80px hsl(var(--primary) / 0.35);
+  }
+
+  .theme-card {
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    border-radius: 1.5rem;
+    box-shadow: 0 12px 30px hsl(var(--primary) / 0.06);
+  }
+
+  .dark .theme-card {
+    box-shadow: 0 20px 80px hsl(var(--primary) / 0.18);
+  }
+
+  .theme-button-primary {
+    background: #360d36;
+    color: #fff;
+    border: 1px solid #360d36;
+    border-radius: 9999px;
+    box-shadow: 0 12px 25px rgb(54 13 54 / 0.18);
+  }
+
+  .theme-button-primary:hover {
+    background: #360d36;
+    border-color: #360d36;
+  }
+
+  .theme-button-secondary {
+    background: hsl(var(--secondary));
+    color: #fff;
+    border: 1px solid hsl(var(--border));
+    border-radius: 9999px;
+  }
+
+  .theme-button-secondary:hover {
+    background: hsl(var(--accent));
+  }
+
+  .dark .theme-button-secondary:hover {
+    background: hsl(var(--accent) / 0.16);
+  }
+
+  .theme-label {
+    color: hsl(var(--muted-foreground));
+    font-size: 0.75rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+
+  .theme-heading-accent {
+    color: hsl(var(--primary));
+    border-bottom: 2px solid hsl(var(--primary));
+    display: inline-block;
+  }
+
+  .dark .theme-heading-accent {
+    color: hsl(var(--accent));
+    border-bottom-color: hsl(var(--accent));
+  }
+}
+
+@keyframes scroll-marquee {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@layer utilities {
+  .scroll-track {
+    animation: scroll-marquee 18s linear infinite;
+  }
 }

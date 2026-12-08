@@ -1,17 +1,17 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { useEffect, useRef } from "react";
+import { useState } from "react";
 import { formatCompact } from "@/lib/feed/utils";
 
 /** Number that slides in from below when it grows and from above when it shrinks. */
 export function AnimatedCount({ value }: { value: number }) {
-  const prev = useRef(value);
-  const direction = value >= prev.current ? 1 : -1;
-  const changed = value !== prev.current;
-  useEffect(() => {
-    prev.current = value;
-  }, [value]);
+  const [values, setValues] = useState({ current: value, previous: value });
+  if (value !== values.current) {
+    setValues({ current: value, previous: values.current });
+  }
+  const direction = value >= values.previous ? 1 : -1;
+  const changed = value !== values.previous;
 
   return (
     <span className="inline-flex overflow-hidden tabular-nums">

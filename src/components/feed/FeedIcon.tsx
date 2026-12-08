@@ -27,12 +27,12 @@ const MONO = [
 ] as const;
 
 /** Full-colour icons: shown as-is. */
-const COLOR = ["approved", "check", "clap", "crown", "excellence", "luxury", "question-mark"] as const;
+type ColorIconName = "approved" | "check" | "clap" | "crown" | "excellence" | "luxury" | "question-mark";
 
-export type FeedIconName = (typeof MONO)[number] | (typeof COLOR)[number];
+export type FeedIconName = (typeof MONO)[number] | ColorIconName;
 
-const isColor = (name: FeedIconName): name is (typeof COLOR)[number] =>
-  (COLOR as readonly string[]).includes(name);
+const isColor = (name: FeedIconName): name is ColorIconName =>
+  !((MONO as readonly string[]).includes(name));
 
 /**
  * Project icon set from `public/images/feed-icons`. Size it with Tailwind

@@ -71,7 +71,9 @@ export default function ProfileAddPostPage() {
 
   // Release preview object URLs when leaving the page.
   const filesRef = useRef(files);
-  filesRef.current = files;
+  useEffect(() => {
+    filesRef.current = files;
+  }, [files]);
   useEffect(
     () => () => filesRef.current.forEach((f) => f.previewUrl && URL.revokeObjectURL(f.previewUrl)),
     [],

@@ -181,10 +181,13 @@ export function SidebarNav({
     React.useState<Record<string, boolean>>(defaultOpenMenus);
 
   React.useEffect(() => {
-    setOpenMenus((prev) => ({
-      ...defaultOpenMenus,
-      ...prev,
-    }));
+    const frame = window.requestAnimationFrame(() => {
+      setOpenMenus((prev) => ({
+        ...defaultOpenMenus,
+        ...prev,
+      }));
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, [defaultOpenMenus]);
 
   const toggleSubmenu = (title: string) => {

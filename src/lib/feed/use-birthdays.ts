@@ -17,7 +17,10 @@ export function useUpcomingBirthdays(withinDays = 30): UpcomingBirthday[] {
   const enabled = useFeedStore((s) => s.birthdayReminders);
   // Resolved after mount so the server render doesn't depend on the clock.
   const [today, setToday] = useState<Date | null>(null);
-  useEffect(() => setToday(new Date()), []);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setToday(new Date()), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   return useMemo(() => {
     if (!today || !enabled) return [];

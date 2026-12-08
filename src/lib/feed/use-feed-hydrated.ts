@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { FEED_STORAGE_KEY, useFeedStore } from "@/store/feed-store";
 
 let rehydrateStarted = false;
@@ -21,21 +21,17 @@ function startCrossTabSync() {
 
 /** Rehydrates the persisted feed store on the client and reports when it's ready. */
 export function useFeedHydrated() {
-  const [hydrated, setHydrated] = useState(false);
-
-  useEffect(() => {
+  return useSyncExternalStore(
+    (onStoreChange) => {
     startCrossTabSync();
-    if (useFeedStore.persist.hasHydrated()) {
-      setHydrated(true);
-      return;
-    }
-    const unsub = useFeedStore.persist.onFinishHydration(() => setHydrated(true));
-    if (!rehydrateStarted) {
-      rehydrateStarted = true;
-      void useFeedStore.persist.rehydrate();
-    }
-    return unsub;
-  }, []);
-
-  return hydrated;
+      const unsubscribe = useFeedStore.persist.onFinishHydration(onStoreChange);
+      if (!rehydrateStarted && !useFeedStore.persist.hasHydrated()) {
+        rehydrateStarted = true;
+        void useFeedStore.persist.rehydrate();
+      }
+      return unsubscribe;
+    },
+    () => useFeedStore.persist.hasHydrated(),
+    () => false,
+  );
 }

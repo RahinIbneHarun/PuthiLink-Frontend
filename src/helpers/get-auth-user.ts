@@ -1,8 +1,6 @@
 import { cookies } from "next/headers";
 import { z } from "zod";
 
-const AUTH_SERVER_BASE_URL = process.env.AUTH_SERVER_BASE_URL || "http://localhost:9000";
-
 const BACKEND_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5001";
 
 const ACCESS_TOKEN_COOKIE = "auth_server_access_token";

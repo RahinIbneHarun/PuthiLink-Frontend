@@ -32,7 +32,11 @@ export function FilterDrawer({
 
   // Re-seed the form from the URL every time the drawer opens.
   useEffect(() => {
-    if (open) setDraft(filtersFromParams(params));
+    if (!open) return;
+    const frame = window.requestAnimationFrame(() => {
+      setDraft(filtersFromParams(params));
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, [open, params]);
 
   const allPosts = useAllPosts();

@@ -47,7 +47,7 @@ export default function CreatorProfilePage() {
 
       {posts.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
-          {creator.name} hasn't posted anything yet.
+          {creator.name} hasn&apos;t posted anything yet.
         </p>
       ) : (
         posts.map((p) => <PostCard key={p.id} post={p} />)

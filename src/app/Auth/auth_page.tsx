@@ -18,6 +18,11 @@ type FormErrors = {
   general?: string;
 };
 
+type AuthApiResponse = {
+  message?: string;
+  error?: string;
+};
+
 export default function AuthPage({ mode = "signup" }: AuthPageProps) {
   const isLogin = mode === "login";
   const router = useRouter();
@@ -146,10 +151,10 @@ export default function AuthPage({ mode = "signup" }: AuthPageProps) {
         body: JSON.stringify(payload),
       });
 
-      let data: any = null;
+      let data: AuthApiResponse | null = null;
       try {
-        data = await response.json();
-      } catch (e) {
+        data = (await response.json()) as AuthApiResponse;
+      } catch {
         data = { message: "Invalid response from server" };
       }
 
@@ -170,10 +175,13 @@ export default function AuthPage({ mode = "signup" }: AuthPageProps) {
       setTimeout(() => {
         router.push("/feed");
       }, 1500);
-    } catch (err: any) {
-      console.error("Auth error:", err);
+    } catch (error: unknown) {
+      console.error("Auth error:", error);
       setErrors({
-        general: err?.message || "An error occurred. Please try again.",
+        general:
+          error instanceof Error
+            ? error.message
+            : "An error occurred. Please try again.",
       });
       setLoading(false);
     }

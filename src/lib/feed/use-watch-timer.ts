@@ -19,24 +19,25 @@ const ACTIVITY_EVENTS = ["mousemove", "mousedown", "keydown", "scroll", "touchst
 export function useWatchTimer(postId: string | undefined) {
   // Wait for the persisted store so recorded views aren't overwritten by rehydration.
   const hydrated = useFeedHydrated();
-  if (!hydrated) postId = undefined;
+  const activePostId = hydrated ? postId : undefined;
   const recordView = useFeedStore((s) => s.recordView);
   const addWatchSeconds = useFeedStore((s) => s.addWatchSeconds);
   const [activeSeconds, setActiveSeconds] = useState(0);
   const [paused, setPaused] = useState(false);
-  const lastActivity = useRef(Date.now());
+  const lastActivity = useRef(0);
   const pending = useRef(0);
   const recordedFor = useRef<string | null>(null);
 
   useEffect(() => {
     // Guard against React strict-mode double effects counting two views.
-    if (!postId || recordedFor.current === postId) return;
-    recordedFor.current = postId;
-    recordView(postId);
-  }, [postId, recordView]);
+    if (!activePostId || recordedFor.current === activePostId) return;
+    recordedFor.current = activePostId;
+    recordView(activePostId);
+  }, [activePostId, recordView]);
 
   useEffect(() => {
-    if (!postId) return;
+    if (!activePostId) return;
+    lastActivity.current = Date.now();
 
     const markActive = () => {
       lastActivity.current = Date.now();
@@ -46,7 +47,7 @@ export function useWatchTimer(postId: string | undefined) {
 
     const flush = () => {
       if (pending.current > 0) {
-        addWatchSeconds(postId, pending.current);
+        addWatchSeconds(activePostId, pending.current);
         pending.current = 0;
       }
     };
@@ -67,7 +68,7 @@ export function useWatchTimer(postId: string | undefined) {
       document.removeEventListener("visibilitychange", markActive);
       flush();
     };
-  }, [postId, addWatchSeconds]);
+  }, [activePostId, addWatchSeconds]);
 
   return { activeSeconds, paused };
 }

@@ -88,14 +88,14 @@ API_SERVICE.interceptors.response.use(
 );
 
 export const getAxios = <T extends z.ZodTypeAny>(
-  info: iAxios<any | FormData, any>,
+  info: iAxios<Record<string, unknown>, unknown>,
   responseSchema: T | null = null,
-): Promise<z.infer<T>> => {
+): Promise<unknown | z.infer<T>> => {
   const { url, params = {}, data = {}, method = "get" } = info;
 
   const headers: Record<string, string> = {};
 
-  if (!(data instanceof FormData)) {
+  if (typeof FormData === "undefined" || !(data instanceof FormData)) {
     headers["Content-Type"] = "application/json;charset=UTF-8";
   }
 

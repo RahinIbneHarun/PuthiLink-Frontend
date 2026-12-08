@@ -88,8 +88,8 @@ export async function createPost(data: {
     }
 
     return await response.json();
-  } catch (error: any) {
-    if (error.name === "AbortError") {
+  } catch (error: unknown) {
+    if (error instanceof Error && error.name === "AbortError") {
       throw new Error("Request timeout - backend not available");
     }
     throw error;
@@ -115,11 +115,11 @@ export async function likePost(
     if (!response.ok) {
       throw new Error("Failed to update like status");
     }
-  } catch (error: any) {
+  } catch (error: unknown) {
     // Silently fail if backend is not available
     console.log(
       "Like operation failed (backend not available):",
-      error.message,
+      error instanceof Error ? error.message : String(error),
     );
     // Don't throw error - let the component handle optimistic updates
   }
@@ -147,11 +147,11 @@ export async function addComment(
     }
 
     return await response.json();
-  } catch (error: any) {
+  } catch (error: unknown) {
     // Return a local comment if backend is not available
     console.log(
       "Comment operation failed (backend not available):",
-      error.message,
+      error instanceof Error ? error.message : String(error),
     );
     return {
       id: `comment-${Date.now()}`,

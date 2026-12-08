@@ -9,7 +9,6 @@ import { Slot } from "@radix-ui/react-slot";
 import * as React from "react";
 
 const SIDEBAR_WIDTH = "16rem";
-const SIDEBAR_WIDTH_MOBILE = "18rem";
 const SIDEBAR_WIDTH_ICON = "3rem";
 
 type SidebarContext = {
@@ -112,7 +111,7 @@ export function Sidebar({
   children,
   ...props
 }: SidebarProps) {
-  const { isMobile, state, openMobile, setOpenMobile } = useSidebar();
+  const { isMobile, openMobile, setOpenMobile } = useSidebar();
 
   if (isMobile) {
     return (
@@ -210,13 +209,11 @@ export function SidebarGroupLabel({ className, ...props }: React.ComponentProps<
 }
 
 interface SidebarMenuItemProps extends React.ComponentProps<"div"> {
-  isActive?: boolean;
   isSubmenu?: boolean;
 }
 
 export function SidebarMenuItem({
   className,
-  isActive,
   isSubmenu,
   ...props
 }: SidebarMenuItemProps) {

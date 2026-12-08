@@ -12,6 +12,16 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useEffect, useState, Suspense } from "react";
+
+type AuthData = {
+  authenticated: boolean;
+  user: {
+    roles?: string[];
+    username?: string;
+    profile?: { name?: string };
+  };
+};
+
 export default function ClientLayoutWrapper({
   children,
 }: {
@@ -22,7 +32,7 @@ export default function ClientLayoutWrapper({
   const { theme } = useTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isAuthReady, setIsAuthReady] = useState(false);
-  const [authUser, setAuthUser] = useState<any>(null);
+  const [authUser, setAuthUser] = useState<AuthData | null>(null);
 
   // Handle redirects for /admin and /supervisor
   useEffect(() => {
@@ -55,7 +65,7 @@ export default function ClientLayoutWrapper({
         });
 
         if (res.ok) {
-          const authData = await res.json();
+          const authData = (await res.json()) as AuthData;
 
           if (authData?.authenticated && authData?.user) {
             setAuthUser(authData);
@@ -75,7 +85,7 @@ export default function ClientLayoutWrapper({
             return;
           }
         }
-      } catch (err) {
+      } catch {
         // fallthrough
       }
 
@@ -158,14 +168,14 @@ export default function ClientLayoutWrapper({
                     <Link
                       href="/admin/profile"
                       title="Go to profile"
-                      className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-secondary text-muted-foreground transition-colors hover:border-primary/30 hover:bg-primary/10 hover:text-foreground"
+                      className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-secondary text-secondary-foreground transition-colors hover:border-primary/30 hover:bg-primary/10 hover:text-foreground"
                     >
                       <User className="h-4 w-4" />
                     </Link>
                     <a
                       href="/api/auth/logout"
                       title="Sign out"
-                      className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-secondary text-muted-foreground transition-colors hover:border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
+                      className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-secondary text-secondary-foreground transition-colors hover:border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
                     >
                       <LogOut className="h-3.5 w-3.5" />
                     </a>
@@ -438,7 +448,7 @@ export default function ClientLayoutWrapper({
                     <a
                       href="/api/auth/logout"
                       title="Sign out"
-                      className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-secondary text-muted-foreground transition-colors hover:border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
+                      className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-secondary text-secondary-foreground transition-colors hover:border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
                     >
                       <LogOut className="h-3.5 w-3.5" />
                     </a>

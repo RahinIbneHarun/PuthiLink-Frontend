@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { RotateCcw, Settings } from "lucide-react";
 import { toast } from "sonner";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -50,7 +51,7 @@ export default function FeedSettingsPage() {
   );
 }
 
-function Row({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
+function Row({ title, description, children }: { title: string; description: string; children: ReactNode }) {
   return (
     <div className="flex items-center gap-4 p-4">
       <div className="min-w-0 flex-1">

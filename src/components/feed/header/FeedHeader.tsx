@@ -27,8 +27,11 @@ export function FeedHeader() {
   const [mobileSearch, setMobileSearch] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Keep the box in sync with back/forward navigation.
-  useEffect(() => setQuery(filters.q), [filters.q]);
+  // Keep the box in sync with back/forward navigation after the route update.
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => setQuery(filters.q));
+    return () => window.cancelAnimationFrame(frame);
+  }, [filters.q]);
 
   // Live-search while on the feed; elsewhere the user submits with Enter.
   useEffect(() => {

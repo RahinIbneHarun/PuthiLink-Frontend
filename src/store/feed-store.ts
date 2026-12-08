@@ -129,7 +129,8 @@ export const useFeedStore = create<FeedState>()(
         set((s) => {
           const isFollowing = s.following.includes(creatorId);
           if (isFollowing) {
-            const { [creatorId]: _removed, ...rest } = s.newPostCounts;
+            const rest = { ...s.newPostCounts };
+            delete rest[creatorId];
             return {
               following: s.following.filter((id) => id !== creatorId),
               newPostCounts: rest,
@@ -296,9 +297,12 @@ export const useFeedStore = create<FeedState>()(
       deleteMyPost: (postId) =>
         set((s) => {
           // Remove everything that pointed at the post, not just the post itself.
-          const { [postId]: _saved, ...saved } = s.saved;
-          const { [postId]: _reaction, ...myReactions } = s.myReactions;
-          const { [postId]: _notify, ...notifyOverrides } = s.notifyOverrides;
+          const saved = { ...s.saved };
+          const myReactions = { ...s.myReactions };
+          const notifyOverrides = { ...s.notifyOverrides };
+          delete saved[postId];
+          delete myReactions[postId];
+          delete notifyOverrides[postId];
           return {
             myPosts: s.myPosts.filter((p) => p.id !== postId),
             myComments: s.myComments.filter((c) => c.postId !== postId),

@@ -76,7 +76,7 @@ export function NotificationsMenu() {
 
         <ul className="max-h-[60vh] overflow-y-auto py-1">
           {visible.length === 0 && (
-            <li className="px-4 py-10 text-center text-sm text-muted-foreground">You're all caught up.</li>
+            <li className="px-4 py-10 text-center text-sm text-muted-foreground">You&apos;re all caught up.</li>
           )}
           {visible.map((n) => {
             const actor = n.actorId ? getCreator(n.actorId) : undefined;

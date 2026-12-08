@@ -1,9 +1,11 @@
+import type { ReactNode } from "react";
+
 export function PageHeading({
   icon,
   title,
   description,
 }: {
-  icon: React.ReactNode;
+  icon: ReactNode;
   title: string;
   description?: string;
 }) {
