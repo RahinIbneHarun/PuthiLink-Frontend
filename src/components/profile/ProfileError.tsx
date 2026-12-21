@@ -14,10 +14,10 @@ export function ProfileError({
 }) {
   return (
     <section role="alert" className={`theme-card p-6 text-center ${className}`}>
-      <h2 className="font-semibold text-black dark:text-white">
+      <h2 className="font-semibold text-foreground">
         {unauthorized ? "You're signed out" : "Couldn't load your profile"}
       </h2>
-      <p className="mt-1 text-sm text-black/60 dark:text-white/50">
+      <p className="mt-1 text-sm text-muted-foreground">
         {unauthorized ? "Log in again to see your profile." : "Check your connection and the API, then try again."}
       </p>
       {unauthorized ? (

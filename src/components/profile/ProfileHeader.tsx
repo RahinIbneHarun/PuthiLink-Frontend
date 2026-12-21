@@ -6,11 +6,11 @@ import { Camera, Loader2, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { useGetFriendListsQuery } from "@/features/social/socialApi";
 import { useUploadAvatarMutation, useUploadCoverMutation } from "@/features/profile/profileApi";
-import { openProfileEditor, setProfileTab, type ProfileTab } from "@/features/profile/profileUiSlice";
-import { useAppDispatch, useAppSelector } from "@/hooks/redux";
 import { useMyPosts, useMyProfile } from "@/lib/profile/use-profile";
 import { cn } from "@/lib/utils";
 import { ProfileError } from "./ProfileError";
+
+export type ProfileTab = "posts" | "learning";
 
 /** Tabs that switch what the main column shows. */
 const TABS: { id: ProfileTab; label: string }[] = [
@@ -25,8 +25,8 @@ const tabCls = (active: boolean) =>
   cn(
     "relative shrink-0 whitespace-nowrap rounded-lg px-4 py-3.5 text-sm font-semibold transition-colors",
     active
-      ? "text-black after:absolute after:inset-x-3 after:bottom-0 after:h-[3px] after:rounded-full after:bg-black dark:text-white dark:after:bg-white"
-      : "text-black/60 hover:bg-black/5 dark:text-white/50 dark:hover:bg-white/10",
+      ? "text-foreground after:absolute after:inset-x-3 after:bottom-0 after:h-[3px] after:rounded-full after:bg-foreground"
+      : "text-muted-foreground hover:bg-muted hover:text-foreground",
   );
 
 /** A label-wrapped hidden file input that uploads the picked image via an RTK Query mutation. */
@@ -70,9 +70,15 @@ function ImageUploadButton({
 }
 
 /** Cover photo, big profile photo, name and the tab bar, laid out like a Facebook profile. */
-export function ProfileHeader() {
-  const dispatch = useAppDispatch();
-  const tab = useAppSelector((s) => s.profileUi.activeTab);
+export function ProfileHeader({
+  tab,
+  onTab,
+  onEdit,
+}: {
+  tab: ProfileTab;
+  onTab: (tab: ProfileTab) => void;
+  onEdit: () => void;
+}) {
   const { profile, isError, isUnauthorized, refetch } = useMyProfile();
   const { posts } = useMyPosts();
   const { data: friendLists } = useGetFriendListsQuery();
@@ -105,7 +111,7 @@ export function ProfileHeader() {
           upload={uploadCover}
           busy={coverBusy}
           label="Cover photo"
-          className="absolute bottom-3 right-4 z-10 flex items-center gap-2 rounded-full border border-border bg-white/90 px-3 py-1.5 text-xs font-medium text-black backdrop-blur-sm transition-colors hover:bg-muted dark:bg-black/40 dark:text-white"
+          className="absolute bottom-3 right-4 z-10 flex items-center gap-2 rounded-full border border-border bg-card/90 px-3 py-1.5 text-xs font-medium text-foreground backdrop-blur-sm transition-colors hover:bg-muted"
         >
           Edit cover photo
         </ImageUploadButton>
@@ -131,12 +137,12 @@ export function ProfileHeader() {
           </div>
 
           <div className="relative z-10 min-w-0 flex-1 text-center sm:pt-[5.5rem] sm:text-left">
-            <h1 className="text-2xl font-bold tracking-tight text-black dark:text-white sm:text-3xl">{profile.name}</h1>
-            <p className="mt-1 text-sm text-black/60 dark:text-white/50">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">{profile.name}</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
               {profile.field} · {profile.availability} ·{" "}
               <span className="font-medium text-emerald-500 dark:text-emerald-400">{profile.completion}% complete</span>
             </p>
-            <p className="mt-1 min-h-5 text-sm font-medium text-black/80 dark:text-white/70">
+            <p className="mt-1 min-h-5 text-sm font-medium text-foreground/85">
               <Link href="/feed/friends" className="hover:underline">
                 {friends} {friends === 1 ? "friend" : "friends"}
               </Link>{" "}
@@ -146,7 +152,7 @@ export function ProfileHeader() {
 
           <button
             type="button"
-            onClick={() => dispatch(openProfileEditor())}
+            onClick={onEdit}
             className="relative z-10 flex items-center gap-2 self-center rounded-full border border-border bg-transparent px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted sm:mt-24 sm:self-start"
           >
             <Pencil className="h-3.5 w-3.5" />
@@ -163,7 +169,7 @@ export function ProfileHeader() {
             type="button"
             role="tab"
             aria-selected={tab === t.id}
-            onClick={() => dispatch(setProfileTab(t.id))}
+            onClick={() => onTab(t.id)}
             className={tabCls(tab === t.id)}
           >
             {t.label}

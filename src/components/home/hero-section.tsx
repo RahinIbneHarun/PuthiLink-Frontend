@@ -49,13 +49,13 @@ export function HeroSection() {
       <motion.div variants={itemVariants} className="flex flex-wrap gap-3">
         <Link
           href="/signup"
-          className="inline-flex items-center justify-center rounded-full bg-primary px-5 py-3 text-sm font-medium text-white transition hover:opacity-90"
+          className="inline-flex items-center justify-center rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
         >
           Create account
         </Link>
         <Link
           href="/support"
-          className="inline-flex items-center justify-center rounded-full border border-primary bg-primary/85 px-5 py-3 text-sm font-medium text-white transition hover:bg-primary"
+          className="inline-flex items-center justify-center rounded-full border border-border bg-card px-6 py-3 text-sm font-semibold text-foreground transition hover:bg-muted"
         >
           Explore support
         </Link>
@@ -64,17 +64,15 @@ export function HeroSection() {
       <div className="flex w-full max-w-3xl flex-col gap-4">
         <motion.div
           variants={itemVariants}
-          className="relative overflow-hidden rounded-[2rem] border border-primary/20 bg-card/90 p-7 text-sm leading-8 text-muted-foreground shadow-[0_0_80px_rgba(54,13,54,0.18)]"
+          className="relative overflow-hidden rounded-2xl border border-border bg-card p-6 text-base leading-relaxed text-muted-foreground shadow-sm"
         >
-          <div className="absolute left-0 top-0 h-full w-1.5 bg-gradient-to-b from-primary/80 to-transparent" />
-          <div className="absolute right-0 top-0 h-full w-1.5 bg-gradient-to-b from-primary/80 to-transparent" />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(54,13,54,0.18),transparent_55%)]" />
-          <div className="relative z-10">
+          <div className="absolute left-0 top-0 h-full w-1 bg-primary/70" />
+          <div className="relative z-10 pl-2">
             <p className="font-semibold text-foreground">
               ProdTrix brings a focused academic support experience to every
               student and department.
             </p>
-            <p className="mt-2">
+            <p className="mt-2 max-w-prose">
               From guidance requests to follow-up coordination, the platform
               keeps support organized, clear, and aligned with the project
               theme.
@@ -84,14 +82,13 @@ export function HeroSection() {
 
         <motion.div
           variants={itemVariants}
-          className="relative w-full overflow-hidden rounded-[2rem] border border-primary/20 bg-card/90 p-6 text-sm leading-7 text-muted-foreground shadow-[0_0_60px_rgba(54,13,54,0.14)]"
+          className="relative w-full overflow-hidden rounded-2xl border border-border bg-card p-6 text-base leading-relaxed text-muted-foreground shadow-sm"
         >
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(54,13,54,0.14),transparent_60%)]" />
           <div className="relative z-10">
             <p className="font-semibold text-foreground">
               Structured guidance for every support journey.
             </p>
-            <p className="mt-2">
+            <p className="mt-2 max-w-prose">
               Keep requests, updates, and follow-ups aligned with a calm and
               clearly organized experience.
             </p>

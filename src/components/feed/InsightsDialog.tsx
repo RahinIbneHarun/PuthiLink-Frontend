@@ -67,11 +67,11 @@ export function InsightsDialog({
                 <Icon className="size-3.5" /> {label}
               </p>
               <p className="mt-2 text-xl font-semibold tabular-nums tracking-tight">{value}</p>
-              <p className="mt-1 text-[11px] leading-4 text-muted-foreground">{hint}</p>
+              <p className="mt-1 text-xs leading-4 text-muted-foreground">{hint}</p>
             </div>
           ))}
         </div>
-        <p className="px-6 pb-6 text-[11px] leading-4 text-muted-foreground">
+        <p className="px-6 pb-6 text-xs leading-4 text-muted-foreground">
           Watch time only counts active sessions — the timer pauses after 60 seconds without
           interaction or when the tab is hidden.
         </p>

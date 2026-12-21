@@ -18,10 +18,10 @@ export function ProfilePosts() {
     <section aria-labelledby="profile-posts" className="space-y-4">
       <div className="theme-card flex items-center gap-2 px-5 py-3.5">
         <SquarePen className="h-4 w-4 text-pink-500 dark:text-pink-400" />
-        <h2 id="profile-posts" className="text-sm font-semibold text-black dark:text-white">
+        <h2 id="profile-posts" className="text-sm font-semibold text-foreground">
           Posts
           {posts.length > 0 && (
-            <span className="ml-1.5 font-normal text-black/50 dark:text-white/40">({posts.length})</span>
+            <span className="ml-1.5 font-normal text-muted-foreground">({posts.length})</span>
           )}
         </h2>
       </div>
@@ -29,11 +29,11 @@ export function ProfilePosts() {
       {isLoading ? (
         <div className="theme-card h-32 animate-pulse" aria-hidden />
       ) : isError ? (
-        <p role="alert" className="theme-card px-6 py-10 text-center text-sm text-black/60 dark:text-white/40">
+        <p role="alert" className="theme-card px-6 py-10 text-center text-sm text-muted-foreground">
           Couldn’t load your posts. Check the API and refresh.
         </p>
       ) : posts.length === 0 ? (
-        <p className="theme-card px-6 py-10 text-center text-sm text-black/60 dark:text-white/40">
+        <p className="theme-card px-6 py-10 text-center text-sm text-muted-foreground">
           You haven’t posted anything yet. Use the box above to share your first post.
         </p>
       ) : (
@@ -45,7 +45,7 @@ export function ProfilePosts() {
             <button
               type="button"
               onClick={() => setLimit((n) => n + PAGE)}
-              className="theme-card block w-full px-5 py-3 text-center text-sm font-medium text-black/70 hover:underline dark:text-white/60"
+              className="theme-card block w-full px-5 py-3 text-center text-sm font-medium text-foreground/85 hover:underline"
             >
               Show more ({more} left)
             </button>

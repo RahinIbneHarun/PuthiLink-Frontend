@@ -4,8 +4,6 @@ import { useEffect, useState } from "react";
 import { Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { useUpdateProfileMutation } from "@/features/profile/profileApi";
-import { closeProfileEditor } from "@/features/profile/profileUiSlice";
-import { useAppDispatch, useAppSelector } from "@/hooks/redux";
 import type { Profile, ProfileUpdate } from "@/interfaces/profile.interface";
 import { useMyProfile } from "@/lib/profile/use-profile";
 
@@ -32,26 +30,24 @@ const formFrom = (p: Profile): Required<ProfileUpdate> => ({
   birthday: p.birthday,
 });
 
-/** Edit Profile modal. Open/closed state lives in `profileUi`; saving goes through RTK Query. */
-export function EditProfileDialog() {
-  const open = useAppSelector((s) => s.profileUi.editOpen);
+/** Edit Profile modal. The parent owns `open` (useState); saving goes through RTK Query. */
+export function EditProfileDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { profile } = useMyProfile();
   if (!open || !profile) return null;
-  // Keyed by profile id so the form re-seeds from fresh server data each time.
-  return <EditProfileForm key={profile.id} profile={profile} />;
+  // Mounted only while open, so the form re-seeds from fresh server data each time.
+  return <EditProfileForm key={profile.id} profile={profile} onClose={onClose} />;
 }
 
-function EditProfileForm({ profile }: { profile: Profile }) {
-  const dispatch = useAppDispatch();
+function EditProfileForm({ profile, onClose }: { profile: Profile; onClose: () => void }) {
   const [updateProfile, { isLoading }] = useUpdateProfileMutation();
   const [form, setForm] = useState(() => formFrom(profile));
-  const close = () => dispatch(closeProfileEditor());
+  const close = onClose;
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && dispatch(closeProfileEditor());
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [dispatch]);
+  }, [onClose]);
 
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();

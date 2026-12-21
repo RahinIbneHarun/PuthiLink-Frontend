@@ -50,7 +50,7 @@ export function PostCard({ post }: { post: FeedPost }) {
   };
 
   return (
-    <article className="overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-sm">
+    <article className="overflow-hidden rounded-xl border border-border bg-card text-card-foreground transition-shadow duration-150 hover:shadow-md">
       {/* Creator header */}
       <header className="flex items-start gap-3 p-4 pb-2">
         <Link href={creatorHref(creator.id)} aria-label={`${creator.name}'s profile`}>
@@ -69,7 +69,7 @@ export function PostCard({ post }: { post: FeedPost }) {
             )}
             <VersionBadge post={post} />
           </div>
-          <p className="truncate text-xs text-muted-foreground">
+          <p className="truncate font-mono text-xs text-muted-foreground">
             @{creator.handle} · <time suppressHydrationWarning dateTime={post.createdAt}>{relativeTime(post.createdAt)}</time>
           </p>
         </div>
@@ -104,13 +104,13 @@ export function PostCard({ post }: { post: FeedPost }) {
 
       <div className="px-4 pb-3 pt-2">
         {post.title && (
-          <h2 className="text-[15px] font-semibold leading-snug">
+          <h2 className="text-lg font-semibold leading-snug tracking-tight">
             <Link href={contentHref} className="hover:underline">
               {post.title}
             </Link>
           </h2>
         )}
-        {post.excerpt && <p className="mt-1 text-sm leading-6 text-muted-foreground">{post.excerpt}</p>}
+        {post.excerpt && <p className="mt-1.5 max-w-prose text-sm leading-relaxed text-muted-foreground">{post.excerpt}</p>}
       </div>
 
       {post.attachments && post.attachments.length > 0 && (

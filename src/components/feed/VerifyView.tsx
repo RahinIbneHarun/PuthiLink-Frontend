@@ -117,7 +117,7 @@ export function VerifyView() {
               >
                 <span
                   className={cn(
-                    "flex size-5 items-center justify-center rounded-full border text-[10px]",
+                    "flex size-5 items-center justify-center rounded-full border text-xs",
                     i < step && "border-transparent bg-primary text-primary-foreground",
                     i === step && "border-foreground",
                   )}

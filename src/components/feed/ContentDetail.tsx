@@ -142,8 +142,8 @@ export function ContentDetail({ id }: { id: string }) {
       </div>
 
       <div className="prose prose-sm max-w-none text-foreground dark:prose-invert sm:prose-base">
-        {!isMine && <p className="lead text-muted-foreground">{post.excerpt}</p>}
-        {post.body && <p className="whitespace-pre-wrap">{post.body}</p>}
+        {!isMine && <p className="max-w-prose text-base leading-relaxed text-muted-foreground">{post.excerpt}</p>}
+        {post.body && <p className="max-w-prose whitespace-pre-wrap text-base leading-relaxed">{post.body}</p>}
       </div>
 
       {post.attachments && post.attachments.length > 0 && <PostAttachments attachments={post.attachments} />}

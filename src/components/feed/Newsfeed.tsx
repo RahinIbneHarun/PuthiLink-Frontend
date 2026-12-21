@@ -68,7 +68,7 @@ export function Newsfeed() {
 
   if (isError && !page) {
     return (
-      <div className="mx-auto max-w-[52rem] rounded-2xl border border-dashed border-border p-12 text-center">
+      <div className="w-full rounded-2xl border border-dashed border-border p-12 text-center">
         <h3 className="font-semibold">Couldn&apos;t load the feed</h3>
         <p className="mt-1 text-sm text-muted-foreground">
           Check your connection and the API, then try again.
@@ -89,7 +89,7 @@ export function Newsfeed() {
   }
 
   return (
-    <div className="mx-auto max-w-[52rem] space-y-4">
+    <div className="w-full space-y-4">
       {creator && (
         <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4">
           <CreatorAvatar creator={creator} size={48} />
@@ -182,7 +182,7 @@ function ActiveFilters({ filters }: { filters: FeedFilters }) {
 
 export function FeedSkeleton() {
   return (
-    <div className="mx-auto max-w-[52rem] space-y-4">
+    <div className="w-full space-y-4">
       {[0, 1].map((i) => (
         <div key={i} className="h-[520px] animate-pulse rounded-2xl border border-border bg-muted/40" />
       ))}

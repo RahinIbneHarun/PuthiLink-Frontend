@@ -150,7 +150,7 @@ export function ShareDialog({
                 href={t.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex flex-col items-center gap-1.5 rounded-lg p-2 text-center text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="flex flex-col items-center gap-1.5 rounded-lg p-2 text-center text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
               >
                 <span
                   className={cn(
@@ -167,7 +167,7 @@ export function ShareDialog({
               type="button"
               onClick={() => setDmOpen((v) => !v)}
               aria-expanded={dmOpen}
-              className="flex flex-col items-center gap-1.5 rounded-lg p-2 text-center text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground"
+              className="flex flex-col items-center gap-1.5 rounded-lg p-2 text-center text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
             >
               <span className="flex size-11 items-center justify-center rounded-full bg-secondary text-secondary-foreground">
                 <MessageSquare className="size-5" />
@@ -191,7 +191,7 @@ export function ShareDialog({
                       type="button"
                       onClick={() => setRecipient(c!.id)}
                       className={cn(
-                        "flex w-16 shrink-0 flex-col items-center gap-1 rounded-lg p-1.5 text-[11px]",
+                        "flex w-16 shrink-0 flex-col items-center gap-1 rounded-lg p-1.5 text-xs",
                         recipient === c!.id ? "bg-muted ring-1 ring-foreground/30" : "hover:bg-muted",
                       )}
                     >

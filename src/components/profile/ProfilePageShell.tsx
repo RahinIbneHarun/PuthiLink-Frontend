@@ -22,9 +22,9 @@ export function ProfilePageShell({
             <ArrowLeft className="h-4 w-4" /> Profile
           </Link>
           <div className="min-w-0">
-            <h1 className="text-lg font-semibold text-black dark:text-white">{title}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground">{title}</h1>
             {description && (
-              <p className="text-xs text-black/60 dark:text-white/40">{description}</p>
+              <p className="text-sm text-muted-foreground">{description}</p>
             )}
           </div>
         </div>

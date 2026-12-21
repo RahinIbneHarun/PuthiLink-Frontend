@@ -1,7 +1,6 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { baseApi } from "@/services/baseApi";
 import feedUiReducer from "@/features/feed/feedUiSlice";
-import profileUiReducer from "@/features/profile/profileUiSlice";
 
 //Registers reducers and middleware
 export const makeStore = () => {
@@ -9,7 +8,6 @@ export const makeStore = () => {
     reducer: {
       [baseApi.reducerPath]: baseApi.reducer,
       feedUi: feedUiReducer,
-      profileUi: profileUiReducer,
     },
 
     middleware: (getDefaultMiddleware) =>

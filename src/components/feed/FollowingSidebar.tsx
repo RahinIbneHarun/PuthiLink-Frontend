@@ -48,7 +48,7 @@ export function FollowingSidebar() {
 
       <div className="mb-2 mt-6 flex items-center justify-between px-2">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Following</p>
-        <span className="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-600 dark:text-emerald-400" title="Live updates">
+        <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400" title="Live updates">
           <Radio className="size-3" /> Live
         </span>
       </div>
@@ -84,7 +84,7 @@ export function FollowingSidebar() {
                       {c.verified && <BadgeCheck className="size-3.5 shrink-0 fill-sky-500 text-white" />}
                     </span>
                     {n > 0 ? (
-                      <span className="mt-0.5 inline-flex rounded-full bg-sky-500/15 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:text-sky-300">
+                      <span className="mt-0.5 inline-flex rounded-full bg-sky-500/15 px-2 py-0.5 text-xs font-semibold text-sky-700 dark:text-sky-300">
                         {n} new post{n > 1 ? "s" : ""}
                       </span>
                     ) : (
@@ -125,7 +125,7 @@ function SideLink({
       <span className="text-muted-foreground">{icon}</span>
       <span className="flex-1">{children}</span>
       {meta !== undefined && (
-        <span className="rounded-full bg-muted px-2 text-[11px] font-semibold text-muted-foreground">{meta}</span>
+        <span className="rounded-full bg-muted px-2 text-xs font-semibold text-muted-foreground">{meta}</span>
       )}
     </Link>
   );

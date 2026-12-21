@@ -43,7 +43,7 @@ function useAttachmentUrl(attachment: PostAttachment) {
 
 function Unavailable({ name }: { name: string }) {
   return (
-    <div className="flex aspect-video items-center justify-center rounded-xl border border-dashed border-gray-300 px-3 text-center text-xs text-black/50 dark:border-white/15 dark:text-white/40">
+    <div className="flex aspect-video items-center justify-center rounded-xl border border-dashed border-border px-3 text-center text-sm text-muted-foreground">
       {name} isn’t available in this browser
     </div>
   );
@@ -56,7 +56,7 @@ function MediaItem({ attachment, single }: { attachment: PostAttachment; single:
 
   if (missing) return <Unavailable name={attachment.name} />;
   if (!url) {
-    return <div className="aspect-video animate-pulse rounded-xl bg-gray-200 dark:bg-white/10" aria-hidden />;
+    return <div className="aspect-video animate-pulse rounded-xl bg-muted" aria-hidden />;
   }
 
   const frame = cn("w-full rounded-xl bg-black/5 object-contain dark:bg-white/5", single ? "max-h-96" : "aspect-video object-cover");
@@ -128,14 +128,14 @@ function FileItem({ attachment }: { attachment: PostAttachment }) {
         url ? "hover:bg-gray-100 dark:hover:bg-white/10" : "pointer-events-none opacity-60",
       )}
     >
-      <FileText className="h-4 w-4 shrink-0 text-black/60 dark:text-white/50" />
+      <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium text-black dark:text-white">{attachment.name}</span>
-        <span className="block text-xs text-black/50 dark:text-white/40">
+        <span className="block truncate font-medium text-foreground">{attachment.name}</span>
+        <span className="block text-xs text-muted-foreground">
           {missing ? "Not available in this browser" : formatBytes(attachment.size)}
         </span>
       </span>
-      {url && <Download className="h-4 w-4 shrink-0 text-black/60 dark:text-white/50" />}
+      {url && <Download className="h-4 w-4 shrink-0 text-muted-foreground" />}
     </a>
   );
 }
@@ -143,7 +143,7 @@ function FileItem({ attachment }: { attachment: PostAttachment }) {
 /** Square preview of a stored photo, for the profile's Photos card. */
 export function AttachmentThumb({ attachment }: { attachment: PostAttachment }) {
   const { url, missing } = useAttachmentUrl(attachment);
-  const box = "aspect-square w-full bg-gray-200 dark:bg-white/10";
+  const box = "aspect-square w-full bg-muted";
   if (missing) return <div className={box} />;
   if (!url) return <div className={cn(box, "animate-pulse")} aria-hidden />;
   return (
