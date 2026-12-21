@@ -9,15 +9,16 @@ import { useGetFriendListsQuery } from "@/features/social/socialApi";
 import type { FeedCreator } from "@/interfaces/feed.interface";
 import { attachmentKind } from "@/lib/profile/attachments";
 import { useCreatorMap } from "@/lib/feed/use-creators";
-import { useMyPosts, useMyProfile } from "@/lib/feed/use-profile";
+import { useMyPosts, useMyProfile } from "@/lib/profile/use-profile";
 
 const cardTitle = "text-lg font-bold text-black dark:text-white";
 const mutedText = "text-sm text-black/60 dark:text-white/50";
 
 /** Short facts about the person, like Facebook's "Intro" card. */
 export function ProfileIntro() {
-  const profile = useMyProfile();
+  const { profile, isError } = useMyProfile();
 
+  if (isError) return null; // the header already shows the error + retry
   if (!profile) {
     return <section className="theme-card h-44 animate-pulse" aria-busy="true" />;
   }
@@ -32,7 +33,9 @@ export function ProfileIntro() {
   return (
     <section className="theme-card space-y-4 p-5">
       <h2 className={cardTitle}>Intro</h2>
-      <p className="text-center text-sm italic text-black/70 dark:text-white/60">“{profile.bio}”</p>
+      {profile.bio && (
+        <p className="text-center text-sm italic text-black/70 dark:text-white/60">“{profile.bio}”</p>
+      )}
       <ul className="space-y-3 text-sm">
         {rows.map(({ icon: Icon, text, tone }) => (
           <li key={text} className="flex items-center gap-3 text-black dark:text-white">
@@ -53,8 +56,7 @@ export function ProfileIntro() {
 
 /** A grid of the photos you have attached to your posts. */
 export function ProfilePhotos() {
-  const profile = useMyProfile();
-  const posts = useMyPosts();
+  const { posts, isLoading, isError } = useMyPosts();
   const photos = posts
     .flatMap((p) => p.attachments ?? [])
     .filter((a) => attachmentKind(a.type) === "image")
@@ -63,8 +65,10 @@ export function ProfilePhotos() {
   return (
     <section className="theme-card space-y-3 p-5">
       <h2 className={cardTitle}>Photos</h2>
-      {!profile ? (
+      {isLoading ? (
         <div className="h-24 animate-pulse rounded-xl bg-gray-100 dark:bg-white/5" aria-hidden />
+      ) : isError ? (
+        <p className={mutedText}>Couldn’t load your photos.</p>
       ) : photos.length === 0 ? (
         <p className={mutedText}>Photos you add to your posts will show up here.</p>
       ) : (
@@ -80,7 +84,7 @@ export function ProfilePhotos() {
 
 /** Your friends, shown as a small grid with a link to the full Friends page. */
 export function ProfileFriends() {
-  const { data: friendLists, isLoading } = useGetFriendListsQuery();
+  const { data: friendLists, isLoading, isError } = useGetFriendListsQuery();
   const creatorById = useCreatorMap();
   const friends = (friendLists?.friends ?? [])
     .map((id) => creatorById.get(id))
@@ -98,6 +102,8 @@ export function ProfileFriends() {
 
       {loading ? (
         <div className="h-24 animate-pulse rounded-xl bg-gray-100 dark:bg-white/5" aria-hidden />
+      ) : isError ? (
+        <p className={mutedText}>Couldn’t load your friends.</p>
       ) : friends.length === 0 ? (
         <p className={mutedText}>
           No friends yet.{" "}
@@ -129,7 +135,7 @@ export function ProfileFriends() {
 
 /** Small round profile photo used next to the "What's on your mind?" box. */
 export function MyAvatar({ size = 40 }: { size?: number }) {
-  const profile = useMyProfile();
+  const { profile } = useMyProfile();
 
   return (
     <span
@@ -137,7 +143,7 @@ export function MyAvatar({ size = 40 }: { size?: number }) {
       style={{ width: size, height: size }}
     >
       {profile?.avatarUrl && (
-        <Image src={profile.avatarUrl} alt="" fill sizes={`${size}px`} className="object-cover" />
+        <Image src={profile.avatarUrl} alt="" fill unoptimized sizes={`${size}px`} className="object-cover" />
       )}
     </span>
   );

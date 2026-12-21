@@ -15,8 +15,12 @@ const rawQuery = fetchBaseQuery({
     },
 });
 
+let refreshPromise: Promise<boolean> | null = null;
+
 /**
  * On 401: ask the backend to refresh once, then replay the original request.
+ * Concurrent 401s share a single in-flight refresh so rotating refresh tokens
+ * aren't invalidated by parallel calls.
  * - Cookie auth → the refresh succeeds silently, the retry carries the new cookie.
  * - Body-token auth → the new access token is stored and sent as a header.
  * The retry result is never re-checked, so this cannot loop.
@@ -28,13 +32,23 @@ const baseQueryWithReauth: typeof rawQuery = async (args, api, extraOptions) => 
     const isRefreshCall = requestedUrl === REFRESH_ROUTE;
 
     if (result.error?.status === 401 && !isRefreshCall) {
-        const refresh = await rawQuery({ url: REFRESH_ROUTE, method: "POST" }, api, extraOptions);
-        if (refresh.error) {
-            // Session is truly gone — drop the token so later requests don't carry it.
-            setAccessToken(null);
-        } else {
-            const renewed = refresh.data as { accessToken?: string } | undefined;
-            if (renewed?.accessToken) setAccessToken(renewed.accessToken);
+        if (!refreshPromise) {
+            refreshPromise = (async () => {
+                const refresh = await rawQuery({ url: REFRESH_ROUTE, method: "POST" }, api, extraOptions);
+                if (refresh.error) {
+                    setAccessToken(null);
+                    return false;
+                }
+                const renewed = refresh.data as { accessToken?: string } | undefined;
+                if (renewed?.accessToken) setAccessToken(renewed.accessToken);
+                return true;
+            })().finally(() => {
+                refreshPromise = null;
+            });
+        }
+
+        const refreshed = await refreshPromise;
+        if (refreshed) {
             result = await rawQuery(args, api, extraOptions);
         }
     }

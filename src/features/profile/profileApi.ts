@@ -1,9 +1,10 @@
 import { baseApi } from "@/services/baseApi";
-import type { Profile } from "@/interfaces/profile.interface";
+import type { Profile, ProfileUpdate } from "@/interfaces/profile.interface";
 
 /**
  * Routes confirmed against the backend schema (users + profiles tables):
- *   GET /users/:id, PATCH /users/me/profile, POST /users/me/avatar.
+ *   GET /users/me, GET /users/:id, PATCH /users/me/profile,
+ *   POST /users/me/avatar, POST /users/me/cover.
  * Base URL comes from NEXT_PUBLIC_API_URL.
  */
 const ROUTES = {
@@ -11,7 +12,11 @@ const ROUTES = {
   me: "/users/me",
   profile: "/users/me/profile",
   avatar: "/users/me/avatar",
+  cover: "/users/me/cover", // placeholder until the backend confirms the route
 } as const;
+
+/** Cache id used for the signed-in user's own profile entry. */
+export const ME = "ME";
 
 // ── Backend row shape (users JOIN profiles, loose — narrowed by the mapper) ──
 
@@ -41,78 +46,113 @@ interface RawProfile {
   birthday?: string | null;
 }
 
-/** Fields the profiles table stores that the Profile type can carry — everything else is derived. */
-const PROFILE_COLUMNS = ["bio", "avatarUrl", "coverUrl"] as const;
+/** Some backends wrap the row: `{ user: {...} }` / `{ data: {...} }`. */
+type RawProfileResponse = RawProfile | { user?: RawProfile; data?: RawProfile };
+
+const unwrap = (raw: RawProfileResponse): RawProfile => {
+  if (raw && typeof raw === "object") {
+    if ("user" in raw && raw.user) return raw.user;
+    if ("data" in raw && raw.data) return raw.data;
+  }
+  return raw as RawProfile;
+};
 
 const filled = (value: string | undefined | null) => (value && value.trim() ? 1 : 0);
 
 /** Profile completion: share of schema-backed fields the user has filled in. */
-function completionOf(raw: RawProfile): number {
+function completionOf(p: Omit<Profile, "completion">): number {
   const tracked = [
-    filled(raw.bio),
-    filled(raw.avatarUrl ?? raw.avatar_url),
-    filled(raw.coverUrl ?? raw.cover_url),
-    filled(raw.timezone),
-    filled(raw.homeLocation ?? raw.home_location),
-    filled(raw.currentLocation ?? raw.current_location),
-    filled(raw.birthday),
+    filled(p.bio),
+    filled(p.avatarUrl),
+    filled(p.coverUrl),
+    filled(p.timezone),
+    filled(p.homeLocation),
+    filled(p.currentLocation),
+    filled(p.birthday),
   ];
   return Math.round((tracked.reduce((a, b) => a + b, 0) / tracked.length) * 100);
 }
+
 /** Backend row → the Profile shape the UI renders (field/availability derived). */
-function mapProfile(raw: RawProfile): Profile {
-  const name =
-    raw.name ??
-    [raw.firstName ?? raw.first_name, raw.lastName ?? raw.last_name].filter(Boolean).join(" ") ??
-    "";
-  return {
+export function mapProfile(response: RawProfileResponse): Profile {
+  const raw = unwrap(response);
+  const firstName = raw.firstName ?? raw.first_name ?? "";
+  const lastName = raw.lastName ?? raw.last_name ?? "";
+  const base = {
     id: String(raw.id ?? ""),
-    name,
+    name: raw.name || [firstName, lastName].filter(Boolean).join(" ") || raw.email || "",
+    firstName,
+    lastName,
     handle: raw.handle,
     // No columns for these yet — sensible defaults until they land.
     field: raw.field ?? "Student",
     availability: raw.availability ?? "Available",
-    completion: completionOf(raw),
     bio: raw.bio ?? "",
     email: raw.email ?? "",
     status: raw.status ?? "Active",
     avatarUrl: raw.avatarUrl ?? raw.avatar_url ?? "",
     coverUrl: raw.coverUrl ?? raw.cover_url ?? "",
+    timezone: raw.timezone ?? "",
+    homeLocation: raw.homeLocation ?? raw.home_location ?? "",
+    currentLocation: raw.currentLocation ?? raw.current_location ?? "",
+    birthday: (raw.birthday ?? "").slice(0, 10),
   };
+  return { ...base, completion: completionOf(base) };
 }
 
-/**
- * Frontend Profile changes → profiles-table payload.
- * Only schema-backed columns are sent; derived fields (name, completion…)
- * are stripped rather than written to the database.
- */
-function toProfilePayload(changes: Partial<Profile>): Record<string, unknown> {
-  const payload: Record<string, unknown> = {};
-  for (const key of PROFILE_COLUMNS) {
-    if (key in changes) payload[key] = changes[key];
-  }
-  return payload;
+/** Only send fields that were actually provided (PATCH semantics). */
+function toProfilePayload(changes: ProfileUpdate): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(changes).filter(([, v]) => v !== undefined));
 }
 
-// Defines profile operations: read, edit and avatar upload
+// Defines profile operations: read (me / any user), edit, avatar and cover upload
 export const profileApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
+    /** The signed-in user's profile. Doesn't depend on /auth/me resolving first. */
+    getMyProfile: builder.query<Profile, void>({
+      query: () => ROUTES.me,
+      transformResponse: mapProfile,
+      providesTags: (result) =>
+        result ? [{ type: "Profile", id: ME }, { type: "Profile", id: result.id }] : [{ type: "Profile", id: ME }],
+    }),
+
     getProfile: builder.query<Profile, string>({
       query: (id) => ROUTES.user(id),
       transformResponse: mapProfile,
       providesTags: (result, error, id) => [{ type: "Profile", id }],
     }),
 
-    updateProfile: builder.mutation<Profile, { id: string; changes: Partial<Profile> }>({
+    updateProfile: builder.mutation<Profile, ProfileUpdate>({
       // Profile edits always target the signed-in user's profile row.
-      query: ({ changes }) => ({ url: ROUTES.profile, method: "PATCH", body: toProfilePayload(changes) }),
+      query: (changes) => ({ url: ROUTES.profile, method: "PATCH", body: toProfilePayload(changes) }),
       transformResponse: mapProfile,
-      invalidatesTags: (result, error, { id }) => [{ type: "Profile", id }],
+      async onQueryStarted(changes, { dispatch, queryFulfilled }) {
+        // Optimistic: show the edit immediately, roll back if the server rejects it.
+        const patch = dispatch(
+          profileApi.util.updateQueryData("getMyProfile", undefined, (draft) => {
+            Object.assign(draft, toProfilePayload(changes));
+            draft.name = [draft.firstName, draft.lastName].filter(Boolean).join(" ") || draft.name;
+            draft.completion = completionOf(draft);
+          }),
+        );
+        try {
+          await queryFulfilled;
+        } catch {
+          patch.undo();
+        }
+      },
+      invalidatesTags: ["Profile"],
     }),
 
     uploadAvatar: builder.mutation<Profile, FormData>({
       // Plain multipart upload now; swap to the signed-URL flow when /media lands.
       query: (formData) => ({ url: ROUTES.avatar, method: "POST", body: formData }),
+      transformResponse: mapProfile,
+      invalidatesTags: ["Profile", "Creator"],
+    }),
+
+    uploadCover: builder.mutation<Profile, FormData>({
+      query: (formData) => ({ url: ROUTES.cover, method: "POST", body: formData }),
       transformResponse: mapProfile,
       invalidatesTags: ["Profile"],
     }),
@@ -120,7 +160,9 @@ export const profileApi = baseApi.injectEndpoints({
 });
 
 export const {
+  useGetMyProfileQuery,
   useGetProfileQuery,
   useUpdateProfileMutation,
   useUploadAvatarMutation,
+  useUploadCoverMutation,
 } = profileApi;

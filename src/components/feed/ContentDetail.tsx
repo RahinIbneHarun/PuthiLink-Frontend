@@ -13,6 +13,7 @@ import { ReactionBar } from "@/components/feed/ReactionBar";
 import { ShareDialog, sharePost } from "@/components/feed/ShareDialog";
 import { VersionBadge } from "@/components/feed/VersionBadge";
 import { useGetPostQuery } from "@/features/posts/postsApi";
+import { useGetCreatorsQuery } from "@/features/social/socialApi";
 import { filtersToQuery, formatDuration } from "@/lib/feed/utils";
 import { useCreator, useCurrentUserId } from "@/lib/feed/use-creators";
 import { useWatchTimer } from "@/lib/feed/use-watch-timer";
@@ -21,7 +22,8 @@ import { PostAttachments } from "@/components/profile/PostAttachments";
 
 /** Single post view: taxonomy, cover stage, timer, reactions and comments. */
 export function ContentDetail({ id }: { id: string }) {
-  const { data: post, isLoading } = useGetPostQuery(id);
+  const { data: post, isLoading: postLoading, isError: postError, refetch } = useGetPostQuery(id);
+  const { isLoading: creatorsLoading } = useGetCreatorsQuery();
   const creator = useCreator(post?.creatorId);
   const currentUserId = useCurrentUserId();
   const isMine = post?.creatorId === currentUserId;
@@ -30,9 +32,25 @@ export function ContentDetail({ id }: { id: string }) {
   const [insightsOpen, setInsightsOpen] = useState(false);
   const [simValue, setSimValue] = useState(50);
 
+  if (postError) {
+    return (
+      <div className="mx-auto max-w-2xl rounded-2xl border border-dashed border-border p-12 text-center">
+        <h1 className="font-semibold">Couldn&apos;t load this content</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Check your connection and the API, then try again.</p>
+        <button
+          type="button"
+          onClick={() => refetch()}
+          className="mt-4 inline-flex h-9 items-center rounded-full border border-border px-4 text-sm font-medium hover:bg-muted"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
+
   if (!post || !creator) {
-    // Wait for the first response before saying "not found".
-    if (isLoading) {
+    // Wait for both the post and creators list before saying "not found".
+    if (postLoading || creatorsLoading) {
       return <div className="mx-auto h-64 max-w-2xl animate-pulse rounded-2xl bg-muted/40" aria-busy="true" />;
     }
     return (

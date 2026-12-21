@@ -41,7 +41,7 @@ export function FormSection() {
       await getMe().unwrap();
 
       // 3. Navigate after successful authentication
-      router.push("/");
+      router.push("/feed");
     } catch (err) {
       console.error("Login failed:", err);
       setFormError("Invalid email or password. Please try again.");

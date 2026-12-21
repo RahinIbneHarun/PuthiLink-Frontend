@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { ImagePlus, SquarePen } from "lucide-react";
 import { MyAvatar } from "@/components/profile/ProfileSideCards";
-import { useMyProfile } from "@/lib/feed/use-profile";
+import { useMyProfile } from "@/lib/profile/use-profile";
 
 const actionCls =
   "flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold text-black/70 transition-colors hover:bg-black/5 dark:text-white/70 dark:hover:bg-white/10";
 
 /** The "What's on your mind?" box. It opens the Add Post page. */
 export function ProfileComposer() {
-  const profile = useMyProfile();
+  const { profile } = useMyProfile();
   const firstName = profile?.name.split(" ")[0];
 
   return (

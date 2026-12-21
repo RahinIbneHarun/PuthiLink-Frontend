@@ -6,14 +6,35 @@ import { CreatorAvatar } from "@/components/feed/CreatorAvatar";
 import { FollowButton } from "@/components/feed/FollowButton";
 import { PostCard } from "@/components/feed/PostCard";
 import { useGetPostsQuery } from "@/features/posts/postsApi";
+import { useGetCreatorsQuery } from "@/features/social/socialApi";
 import { useCreator } from "@/lib/feed/use-creators";
 
 /** A creator's public profile: header card plus their posts, newest first. */
 export function CreatorProfile({ id }: { id: string }) {
+  const { isLoading: creatorsLoading, isError: creatorsError, refetch } = useGetCreatorsQuery();
   const creator = useCreator(id);
   const { data: allPosts } = useGetPostsQuery();
 
+  if (creatorsError) {
+    return (
+      <div className="mx-auto max-w-2xl rounded-2xl border border-dashed border-border p-12 text-center">
+        <h1 className="font-semibold">Couldn&apos;t load this profile</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Check your connection and the API, then try again.</p>
+        <button
+          type="button"
+          onClick={() => refetch()}
+          className="mt-4 inline-flex h-9 items-center rounded-full border border-border px-4 text-sm font-medium hover:bg-muted"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
+
   if (!creator) {
+    if (creatorsLoading) {
+      return <div className="mx-auto h-64 max-w-2xl animate-pulse rounded-2xl bg-muted/40" aria-busy="true" />;
+    }
     return (
       <div className="mx-auto max-w-2xl rounded-2xl border border-dashed border-border p-12 text-center">
         <h1 className="font-semibold">Profile not found</h1>

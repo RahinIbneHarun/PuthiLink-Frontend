@@ -24,7 +24,7 @@ export function Newsfeed() {
 
   // Cursor of the next backend page; null while on the first page.
   const [cursor, setCursor] = useState<string | null>(null);
-  const { data: page, isFetching, isError } = useGetFeedQuery({ cursor, filters });
+  const { data: page, isFetching, isError, refetch } = useGetFeedQuery({ cursor, filters });
 
   const posts = useMemo(() => {
     // Server filters are sent as query params; this client pass keeps the
@@ -66,13 +66,20 @@ export function Newsfeed() {
 
   const creator = filters.creator ? creatorById.get(filters.creator) : undefined;
 
-  if (isError) {
+  if (isError && !page) {
     return (
       <div className="mx-auto max-w-[52rem] rounded-2xl border border-dashed border-border p-12 text-center">
         <h3 className="font-semibold">Couldn&apos;t load the feed</h3>
         <p className="mt-1 text-sm text-muted-foreground">
-          Check your connection and the API, then refresh the page.
+          Check your connection and the API, then try again.
         </p>
+        <button
+          type="button"
+          onClick={() => refetch()}
+          className="mt-4 inline-flex h-9 items-center rounded-full border border-border px-4 text-sm font-medium hover:bg-muted"
+        >
+          Retry
+        </button>
       </div>
     );
   }
@@ -113,7 +120,18 @@ export function Newsfeed() {
       )}
 
       <div ref={sentinel} className="flex justify-center py-6">
-        {nextCursor ? (
+        {isError ? (
+          <div className="flex items-center gap-3 text-xs text-muted-foreground">
+            <span>Couldn&apos;t load more posts.</span>
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="rounded-full border border-border px-3 py-1 font-medium text-foreground hover:bg-muted"
+            >
+              Retry
+            </button>
+          </div>
+        ) : nextCursor ? (
           <Loader2 className="size-5 animate-spin text-muted-foreground" aria-label="Loading more" />
         ) : (
           posts.length > 0 && <p className="text-xs text-muted-foreground">You&apos;re all caught up ✨</p>

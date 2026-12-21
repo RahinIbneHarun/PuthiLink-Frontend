@@ -14,7 +14,7 @@ const inputCls =
   "h-10 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring/40";
 
 export function VerifyView() {
-  const { data: status = "none", isLoading } = useGetVerificationQuery();
+  const { data: status = "none", isLoading, isError, refetch } = useGetVerificationQuery();
   const [submitVerification] = useSubmitVerificationMutation();
   const [step, setStep] = useState(0);
   const [form, setForm] = useState({ name: "", role: ROLES[0], institution: "", portfolio: "", why: "" });
@@ -46,6 +46,25 @@ export function VerifyView() {
       <div className="mx-auto max-w-2xl space-y-6">
         <PageHeading icon={<BadgeCheck />} title="Verify Account" description="Apply for a verified badge on your posts and profile." />
         <div className="h-64 animate-pulse rounded-2xl bg-muted/40" aria-busy="true" />
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="mx-auto max-w-2xl space-y-6">
+        <PageHeading icon={<BadgeCheck />} title="Verify Account" description="Apply for a verified badge on your posts and profile." />
+        <div className="rounded-2xl border border-dashed border-border p-10 text-center">
+          <p className="font-semibold">Couldn&apos;t load verification status</p>
+          <p className="mt-1 text-sm text-muted-foreground">Check your connection and the API, then try again.</p>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="mt-4 inline-flex h-9 items-center rounded-full border border-border px-4 text-sm font-medium hover:bg-muted"
+          >
+            Retry
+          </button>
+        </div>
       </div>
     );
   }
