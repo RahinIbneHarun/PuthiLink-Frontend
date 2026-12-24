@@ -11,8 +11,7 @@ const ROUTES = {
   user: (id: string) => `/users/${id}`,
   me: "/users/me",
   profile: "/users/me/profile",
-  avatar: "/users/me/avatar",
-  cover: "/users/me/cover", // placeholder until the backend confirms the route
+  mediaUpload: "/media/upload",
 } as const;
 
 /** Cache id used for the signed-in user's own profile entry. */
@@ -145,15 +144,30 @@ export const profileApi = baseApi.injectEndpoints({
     }),
 
     uploadAvatar: builder.mutation<Profile, FormData>({
-      // Plain multipart upload now; swap to the signed-URL flow when /media lands.
-      query: (formData) => ({ url: ROUTES.avatar, method: "POST", body: formData }),
-      transformResponse: mapProfile,
+      // 2-step roadmap flow: POST /media/upload → PATCH /users/me/profile { avatarUrl }
+      async queryFn(formData, _api, _extra, baseQuery) {
+        const up = await baseQuery({ url: ROUTES.mediaUpload, method: "POST", body: formData });
+        if (up.error) return { error: up.error };
+        const media = up.data as { url?: string; fileUrl?: string; file_url?: string } | undefined;
+        const avatarUrl = media?.url ?? media?.fileUrl ?? media?.file_url ?? "";
+        const saved = await baseQuery({ url: ROUTES.profile, method: "PATCH", body: { avatarUrl } });
+        if (saved.error) return { error: saved.error };
+        return { data: mapProfile(saved.data as RawProfileResponse) };
+      },
       invalidatesTags: ["Profile", "Creator"],
     }),
 
     uploadCover: builder.mutation<Profile, FormData>({
-      query: (formData) => ({ url: ROUTES.cover, method: "POST", body: formData }),
-      transformResponse: mapProfile,
+      // 2-step roadmap flow: POST /media/upload → PATCH /users/me/profile { coverUrl }
+      async queryFn(formData, _api, _extra, baseQuery) {
+        const up = await baseQuery({ url: ROUTES.mediaUpload, method: "POST", body: formData });
+        if (up.error) return { error: up.error };
+        const media = up.data as { url?: string; fileUrl?: string; file_url?: string } | undefined;
+        const coverUrl = media?.url ?? media?.fileUrl ?? media?.file_url ?? "";
+        const saved = await baseQuery({ url: ROUTES.profile, method: "PATCH", body: { coverUrl } });
+        if (saved.error) return { error: saved.error };
+        return { data: mapProfile(saved.data as RawProfileResponse) };
+      },
       invalidatesTags: ["Profile"],
     }),
   }),

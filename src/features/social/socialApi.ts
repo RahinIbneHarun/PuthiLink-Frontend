@@ -115,7 +115,7 @@ export const socialApi = baseApi.injectEndpoints({
     }),
 
     markAllNotificationsRead: builder.mutation<{ success: boolean }, void>({
-      query: () => ({ url: ROUTES.notificationsReadAll, method: "POST" }),
+      query: () => ({ url: ROUTES.notificationsReadAll, method: "PATCH" }),
       invalidatesTags: ["Notification"],
     }),
 

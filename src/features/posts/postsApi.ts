@@ -24,7 +24,7 @@ const ROUTES = {
   posts: "/posts",
   feed: "/feed",
   post: (id: string) => `/posts/${id}`,
-  userPosts: (userId: string) => `/users/${userId}/posts`,
+  userPosts: (userId: string) => `/posts?user=${encodeURIComponent(userId)}`,
   react: (id: string) => `/posts/${id}/react`,
   comments: (id: string) => `/posts/${id}/comments`,
   comment: (commentId: string) => `/comments/${commentId}`,
@@ -32,7 +32,7 @@ const ROUTES = {
   // ── pending backend tables ──────────────────────────────────────────────
   saved: "/posts/saved",
   save: (id: string) => `/posts/${id}/save`,
-  report: (id: string) => `/posts/${id}/report`,
+  report: "/reports",
   view: (id: string) => `/posts/${id}/view`,
   watch: (id: string) => `/posts/${id}/watch`,
   notify: (id: string) => `/posts/${id}/notify`,
@@ -507,6 +507,16 @@ export const postsApi = baseApi.injectEndpoints({
       invalidatesTags: (result, error, { postId }) => [{ type: "Comment", id: postId }],
     }),
 
+    updateComment: builder.mutation<FeedComment, { postId: string; commentId: string; text: string }>({
+      query: ({ commentId, text }) => ({
+        url: ROUTES.comment(commentId),
+        method: "PATCH",
+        body: { text },
+      }),
+      transformResponse: mapComment,
+      invalidatesTags: (result, error, { postId }) => [{ type: "Comment", id: postId }],
+    }),
+
     deleteComment: builder.mutation<{ success: boolean }, { postId: string; commentId: string }>({
       query: ({ commentId }) => ({
         url: ROUTES.comment(commentId),
@@ -525,9 +535,9 @@ export const postsApi = baseApi.injectEndpoints({
       { postId: string; reason: ReportReason; details: string }
     >({
       query: ({ postId, reason, details }) => ({
-        url: ROUTES.report(postId),
+        url: ROUTES.report,
         method: "POST",
-        body: { reason, details },
+        body: { targetType: "post", targetId: postId, postId, reason, details },
       }),
       async onQueryStarted({ postId }, { dispatch, queryFulfilled, getState }) {
         const patches = feedCacheArgs(getState).map((args) =>
@@ -589,6 +599,7 @@ export const {
   useClearSavedMutation,
   useGetPostCommentsQuery,
   useAddCommentMutation,
+  useUpdateCommentMutation,
   useDeleteCommentMutation,
   useDeleteMediaMutation,
   useReportPostMutation,

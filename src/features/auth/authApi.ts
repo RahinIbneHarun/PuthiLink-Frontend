@@ -9,6 +9,7 @@ const ROUTES = {
   register: "/auth/register",
   login: "/auth/login",
   me: "/auth/me",
+  password: "/auth/me/password",
   refresh: "/auth/refresh", // must match REFRESH_ROUTE in services/baseApi.ts
   logout: "/auth/logout",
 } as const;
@@ -85,6 +86,14 @@ export const authApi = baseApi.injectEndpoints({
       onQueryStarted: (_, { queryFulfilled }) => captureToken(queryFulfilled),
     }),
 
+    changePassword: builder.mutation<LoginResponse, { currentPassword: string; newPassword: string }>({
+      query: (body) => ({
+        url: ROUTES.password,
+        method: "PATCH",
+        body,
+      }),
+    }),
+
     logout: builder.mutation<LoginResponse, void>({
       query: () => ({
         url: ROUTES.logout,
@@ -107,5 +116,6 @@ export const {
   useRegisterMutation,
   useGetMeQuery,
   useLazyGetMeQuery,
+  useChangePasswordMutation,
   useLogoutMutation,
 } = authApi;
