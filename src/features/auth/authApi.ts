@@ -9,7 +9,10 @@ const ROUTES = {
   register: "/auth/register",
   login: "/auth/login",
   me: "/auth/me",
-  password: "/auth/me/password",
+  verifyEmail: "/auth/verify-email",
+  forgotPassword: "/auth/forgot-password",
+  resetPassword: "/auth/reset-password",
+  changePassword: "/auth/change-password",
   refresh: "/auth/refresh", // must match REFRESH_ROUTE in services/baseApi.ts
   logout: "/auth/logout",
 } as const;
@@ -86,9 +89,33 @@ export const authApi = baseApi.injectEndpoints({
       onQueryStarted: (_, { queryFulfilled }) => captureToken(queryFulfilled),
     }),
 
+    verifyEmail: builder.mutation<LoginResponse, { token: string }>({
+      query: (body) => ({
+        url: ROUTES.verifyEmail,
+        method: "POST",
+        body,
+      }),
+    }),
+
+    forgotPassword: builder.mutation<LoginResponse, { email: string }>({
+      query: (body) => ({
+        url: ROUTES.forgotPassword,
+        method: "POST",
+        body,
+      }),
+    }),
+
+    resetPassword: builder.mutation<LoginResponse, { token: string; newPassword: string }>({
+      query: (body) => ({
+        url: ROUTES.resetPassword,
+        method: "POST",
+        body,
+      }),
+    }),
+
     changePassword: builder.mutation<LoginResponse, { currentPassword: string; newPassword: string }>({
       query: (body) => ({
-        url: ROUTES.password,
+        url: ROUTES.changePassword,
         method: "PATCH",
         body,
       }),
@@ -116,6 +143,9 @@ export const {
   useRegisterMutation,
   useGetMeQuery,
   useLazyGetMeQuery,
+  useVerifyEmailMutation,
+  useForgotPasswordMutation,
+  useResetPasswordMutation,
   useChangePasswordMutation,
   useLogoutMutation,
 } = authApi;

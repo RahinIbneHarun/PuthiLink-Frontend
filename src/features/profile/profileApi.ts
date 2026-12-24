@@ -1,25 +1,36 @@
 import { baseApi } from "@/services/baseApi";
-import type { Profile, ProfileUpdate } from "@/interfaces/profile.interface";
+import type {
+  Profile,
+  ProfileDashboard,
+  ProfilePostsQuery,
+  ProfilePostsResponse,
+  ProfileUpdate,
+} from "@/interfaces/profile.interface";
 
 /**
- * Routes confirmed against the backend schema (users + profiles tables):
- *   GET /users/me, GET /users/:id, PATCH /users/me/profile,
- *   POST /users/me/avatar, POST /users/me/cover.
+ * Profile routes matching the finalized backend contract:
+ *   GET /users/me/profile, PATCH /users/update/profile,
+ *   PATCH /users/me/avatar, PATCH /users/me/cover,
+ *   GET /users/me/dashboard, GET /users/me/posts, GET /users/:id.
  * Base URL comes from NEXT_PUBLIC_API_URL.
  */
 const ROUTES = {
   user: (id: string) => `/users/${id}`,
-  me: "/users/me",
-  profile: "/users/me/profile",
+  meProfile: "/users/me/profile",
+  updateProfile: "/users/update/profile",
+  avatar: "/users/me/avatar",
+  cover: "/users/me/cover",
+  dashboard: "/users/me/dashboard",
+  myPosts: "/users/me/posts",
   mediaUpload: "/media/upload",
 } as const;
 
 /** Cache id used for the signed-in user's own profile entry. */
 export const ME = "ME";
 
-// ── Backend row shape (users JOIN profiles, loose — narrowed by the mapper) ──
+// ── Backend row shape (flat or nested `{ data: { ..., profile: {...} } }`) ──
 
-interface RawProfile {
+interface RawProfileFields {
   id?: string;
   email?: string;
   firstName?: string;
@@ -43,17 +54,21 @@ interface RawProfile {
   currentLocation?: string | null;
   current_location?: string | null;
   birthday?: string | null;
+  createdAt?: string;
+  created_at?: string;
+  profile?: RawProfileFields | null;
 }
 
-/** Some backends wrap the row: `{ user: {...} }` / `{ data: {...} }`. */
-type RawProfileResponse = RawProfile | { user?: RawProfile; data?: RawProfile };
+type RawProfileResponse = RawProfileFields | { user?: RawProfileFields; data?: RawProfileFields };
 
-const unwrap = (raw: RawProfileResponse): RawProfile => {
+const unwrap = (raw: RawProfileResponse): RawProfileFields => {
+  let node: RawProfileFields = raw as RawProfileFields;
   if (raw && typeof raw === "object") {
-    if ("user" in raw && raw.user) return raw.user;
-    if ("data" in raw && raw.data) return raw.data;
+    if ("data" in raw && raw.data) node = raw.data;
+    else if ("user" in raw && raw.user) node = raw.user;
   }
-  return raw as RawProfile;
+  // Flatten nested `{ status, createdAt, profile: { bio, field, ... } }`
+  return node?.profile ? { ...node, ...node.profile } : node;
 };
 
 const filled = (value: string | undefined | null) => (value && value.trim() ? 1 : 0);
@@ -83,7 +98,6 @@ export function mapProfile(response: RawProfileResponse): Profile {
     firstName,
     lastName,
     handle: raw.handle,
-    // No columns for these yet — sensible defaults until they land.
     field: raw.field ?? "Student",
     availability: raw.availability ?? "Available",
     bio: raw.bio ?? "",
@@ -95,6 +109,7 @@ export function mapProfile(response: RawProfileResponse): Profile {
     homeLocation: raw.homeLocation ?? raw.home_location ?? "",
     currentLocation: raw.currentLocation ?? raw.current_location ?? "",
     birthday: (raw.birthday ?? "").slice(0, 10),
+    createdAt: raw.createdAt ?? raw.created_at,
   };
   return { ...base, completion: completionOf(base) };
 }
@@ -104,29 +119,31 @@ function toProfilePayload(changes: ProfileUpdate): Record<string, unknown> {
   return Object.fromEntries(Object.entries(changes).filter(([, v]) => v !== undefined));
 }
 
-// Defines profile operations: read (me / any user), edit, avatar and cover upload
+export type MediaUpdateInput = FormData | { url: string | null };
+
+// Defines profile operations: read, edit, avatar/cover update or removal, dashboard, own posts
 export const profileApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    /** The signed-in user's profile. Doesn't depend on /auth/me resolving first. */
+    /** GET /users/me/profile — signed-in user's own profile. */
     getMyProfile: builder.query<Profile, void>({
-      query: () => ROUTES.me,
+      query: () => ROUTES.meProfile,
       transformResponse: mapProfile,
       providesTags: (result) =>
         result ? [{ type: "Profile", id: ME }, { type: "Profile", id: result.id }] : [{ type: "Profile", id: ME }],
     }),
 
+    /** GET /users/:id — another user's public profile. */
     getProfile: builder.query<Profile, string>({
       query: (id) => ROUTES.user(id),
       transformResponse: mapProfile,
       providesTags: (result, error, id) => [{ type: "Profile", id }],
     }),
 
+    /** PATCH /users/update/profile — update own profile fields. */
     updateProfile: builder.mutation<Profile, ProfileUpdate>({
-      // Profile edits always target the signed-in user's profile row.
-      query: (changes) => ({ url: ROUTES.profile, method: "PATCH", body: toProfilePayload(changes) }),
+      query: (changes) => ({ url: ROUTES.updateProfile, method: "PATCH", body: toProfilePayload(changes) }),
       transformResponse: mapProfile,
       async onQueryStarted(changes, { dispatch, queryFulfilled }) {
-        // Optimistic: show the edit immediately, roll back if the server rejects it.
         const patch = dispatch(
           profileApi.util.updateQueryData("getMyProfile", undefined, (draft) => {
             Object.assign(draft, toProfilePayload(changes));
@@ -143,32 +160,73 @@ export const profileApi = baseApi.injectEndpoints({
       invalidatesTags: ["Profile"],
     }),
 
-    uploadAvatar: builder.mutation<Profile, FormData>({
-      // 2-step roadmap flow: POST /media/upload → PATCH /users/me/profile { avatarUrl }
-      async queryFn(formData, _api, _extra, baseQuery) {
-        const up = await baseQuery({ url: ROUTES.mediaUpload, method: "POST", body: formData });
-        if (up.error) return { error: up.error };
-        const media = up.data as { url?: string; fileUrl?: string; file_url?: string } | undefined;
-        const avatarUrl = media?.url ?? media?.fileUrl ?? media?.file_url ?? "";
-        const saved = await baseQuery({ url: ROUTES.profile, method: "PATCH", body: { avatarUrl } });
+    /**
+     * PATCH /users/me/avatar — accepts either:
+     * - FormData (uploads via POST /media/upload first, then PATCHes { avatarUrl }), or
+     * - { url: string | null } (sets a URL directly or removes with null).
+     */
+    uploadAvatar: builder.mutation<Profile, MediaUpdateInput>({
+      async queryFn(input, _api, _extra, baseQuery) {
+        let avatarUrl: string | null;
+        if (input instanceof FormData) {
+          const up = await baseQuery({ url: ROUTES.mediaUpload, method: "POST", body: input });
+          if (up.error) return { error: up.error };
+          const media = up.data as { url?: string; fileUrl?: string; file_url?: string } | undefined;
+          avatarUrl = media?.url ?? media?.fileUrl ?? media?.file_url ?? "";
+        } else {
+          avatarUrl = input.url;
+        }
+        const saved = await baseQuery({ url: ROUTES.avatar, method: "PATCH", body: { avatarUrl } });
         if (saved.error) return { error: saved.error };
         return { data: mapProfile(saved.data as RawProfileResponse) };
       },
       invalidatesTags: ["Profile", "Creator"],
     }),
 
-    uploadCover: builder.mutation<Profile, FormData>({
-      // 2-step roadmap flow: POST /media/upload → PATCH /users/me/profile { coverUrl }
-      async queryFn(formData, _api, _extra, baseQuery) {
-        const up = await baseQuery({ url: ROUTES.mediaUpload, method: "POST", body: formData });
-        if (up.error) return { error: up.error };
-        const media = up.data as { url?: string; fileUrl?: string; file_url?: string } | undefined;
-        const coverUrl = media?.url ?? media?.fileUrl ?? media?.file_url ?? "";
-        const saved = await baseQuery({ url: ROUTES.profile, method: "PATCH", body: { coverUrl } });
+    /**
+     * PATCH /users/me/cover — accepts either:
+     * - FormData (uploads via POST /media/upload first, then PATCHes { coverUrl }), or
+     * - { url: string | null } (sets a URL directly or removes with null).
+     */
+    uploadCover: builder.mutation<Profile, MediaUpdateInput>({
+      async queryFn(input, _api, _extra, baseQuery) {
+        let coverUrl: string | null;
+        if (input instanceof FormData) {
+          const up = await baseQuery({ url: ROUTES.mediaUpload, method: "POST", body: input });
+          if (up.error) return { error: up.error };
+          const media = up.data as { url?: string; fileUrl?: string; file_url?: string } | undefined;
+          coverUrl = media?.url ?? media?.fileUrl ?? media?.file_url ?? "";
+        } else {
+          coverUrl = input.url;
+        }
+        const saved = await baseQuery({ url: ROUTES.cover, method: "PATCH", body: { coverUrl } });
         if (saved.error) return { error: saved.error };
         return { data: mapProfile(saved.data as RawProfileResponse) };
       },
       invalidatesTags: ["Profile"],
+    }),
+
+    /** GET /users/me/dashboard — statistics and weekly activity. */
+    getMyDashboard: builder.query<ProfileDashboard, void>({
+      query: () => ROUTES.dashboard,
+      transformResponse: (raw: ProfileDashboard | { data?: ProfileDashboard }): ProfileDashboard =>
+        "data" in raw && raw.data
+          ? raw.data
+          : (raw as ProfileDashboard),
+      providesTags: [{ type: "Profile", id: ME }],
+    }),
+
+    /** GET /users/me/posts?page=&limit=&topic= — own posts with pagination & topic filter. */
+    getMyPosts: builder.query<ProfilePostsResponse, ProfilePostsQuery | void>({
+      query: (args) => {
+        const qs = new URLSearchParams();
+        if (args?.page) qs.set("page", String(args.page));
+        if (args?.limit) qs.set("limit", String(args.limit));
+        if (args?.topic) qs.set("topic", args.topic);
+        const query = qs.toString();
+        return query ? `${ROUTES.myPosts}?${query}` : ROUTES.myPosts;
+      },
+      providesTags: ["Post"],
     }),
   }),
 });
@@ -179,4 +237,6 @@ export const {
   useUpdateProfileMutation,
   useUploadAvatarMutation,
   useUploadCoverMutation,
+  useGetMyDashboardQuery,
+  useGetMyPostsQuery,
 } = profileApi;

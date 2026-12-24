@@ -19,9 +19,10 @@ export interface Profile {
   currentLocation: string;
   /** ISO date (YYYY-MM-DD) or empty. */
   birthday: string;
+  createdAt?: string;
 }
 
-/** Fields the user can edit from the Edit Profile dialog (profiles table columns). */
+/** Fields the user can edit from the Edit Profile dialog. */
 export interface ProfileUpdate {
   firstName?: string;
   lastName?: string;
@@ -30,4 +31,48 @@ export interface ProfileUpdate {
   homeLocation?: string;
   currentLocation?: string;
   birthday?: string;
+}
+
+/** GET /users/me/dashboard response payload. */
+export interface ProfileDashboard {
+  statistics: {
+    totalPosts: number;
+    totalLikes: number;
+    totalFollowers: number;
+    totalRequests: number;
+  };
+  weeklyActivity: {
+    day: string;
+    date: string;
+    count: number;
+  }[];
+}
+
+/** Query params for GET /users/me/posts. */
+export interface ProfilePostsQuery {
+  page?: number;
+  limit?: number;
+  topic?: string;
+}
+
+/** Single post summary returned by GET /users/me/posts. */
+export interface ProfilePostSummary {
+  id: string;
+  title: string;
+  topic: string;
+  createdAt: string;
+  likeCount: number;
+  commentCount: number;
+}
+
+/** Paginated response returned by GET /users/me/posts. */
+export interface ProfilePostsResponse {
+  topics: string[];
+  data: ProfilePostSummary[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
 }
