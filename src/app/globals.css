@@ -1,26 +1,158 @@
 @import "tailwindcss";
 
+/* Class-based dark mode (driven by next-themes adding `.dark` to <html>). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design tokens as HSL channels ("H S% L%") so they work both as Tailwind
+ * colors (bg-primary, text-muted-foreground…) and in arbitrary values like
+ * shadow-[0_30px_80px_-30px_hsl(var(--primary)/0.45)].
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Pathak — Botanical Archive (Light) */
+  --background: 100 20% 97%;           /* #F8FAF7 */
+  --foreground: 160 6% 10%;            /* #191C1B */
+  --card: 0 0% 100%;                   /* #FFFFFF */
+  --card-foreground: 160 6% 10%;       /* #191C1B */
+  --popover: 0 0% 100%;                /* #FFFFFF */
+  --popover-foreground: 160 6% 10%;    /* #191C1B */
+  --primary: 339 67% 26%;              /* #6F1635 */
+  --primary-foreground: 0 0% 100%;     /* #FFFFFF */
+  --secondary: 145 15% 34%;            /* #4A6455 */
+  --secondary-foreground: 0 0% 100%;   /* #FFFFFF */
+  --muted: 100 11% 93%;                /* #ECEEEB */
+  --muted-foreground: 144 7% 27%;      /* #3F4943 */
+  --accent: 126 17% 88%;               /* #DBE5DC */
+  --accent-foreground: 160 6% 10%;     /* #191C1B */
+  --destructive: 0 75% 42%;            /* #BA1A1A */
+  --destructive-foreground: 0 0% 100%; /* #FFFFFF */
+  --border: 132 8% 77%;                /* #BFC9C1 */
+  --input: 132 8% 77%;                 /* #BFC9C1 */
+  --ring: 339 67% 26%;                 /* #6F1635 */
+  --radius: 0.75rem;
+
+  --sidebar: 100 14% 95%;              /* #F2F4F1 */
+  --sidebar-foreground: 160 6% 10%;    /* #191C1B */
+  --sidebar-primary: 339 67% 26%;      /* #6F1635 */
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 126 17% 88%;       /* #DBE5DC */
+  --sidebar-accent-foreground: 160 6% 10%;
+  --sidebar-border: 132 8% 77%;        /* #BFC9C1 */
+  --sidebar-ring: 339 67% 26%;
+}
+
+.dark {
+  /* Pathak — Botanical Archive (Dark) */
+  --background: 160 8% 7%;             /* #111413 */
+  --foreground: 100 4% 89%;            /* #E1E3E0 */
+  --card: 160 6% 10%;                  /* #191C1B */
+  --card-foreground: 100 4% 89%;       /* #E1E3E0 */
+  --popover: 160 5% 12%;               /* #1D201F */
+  --popover-foreground: 100 4% 89%;    /* #E1E3E0 */
+  --primary: 345 100% 85%;             /* #FFB1C5 */
+  --primary-foreground: 338 84% 20%;   /* #5E0827 */
+  --secondary: 143 22% 75%;            /* #B0CDBB */
+  --secondary-foreground: 151 31% 16%; /* #1C3529 */
+  --muted: 160 5% 16%;                 /* #272B29 */
+  --muted-foreground: 132 8% 77%;      /* #BFC9C1 */
+  --accent: 144 7% 27%;                /* #3F4943 */
+  --accent-foreground: 100 4% 89%;     /* #E1E3E0 */
+  --destructive: 6 100% 84%;           /* #FFB4AB */
+  --destructive-foreground: 357 100% 20%; /* #690005 */
+  --border: 144 7% 27%;                /* #3F4943 */
+  --input: 144 7% 27%;                 /* #3F4943 */
+  --ring: 345 100% 85%;                /* #FFB1C5 */
+
+  --sidebar: 160 11% 5%;               /* #0C0F0E */
+  --sidebar-foreground: 100 4% 89%;    /* #E1E3E0 */
+  --sidebar-primary: 345 100% 85%;     /* #FFB1C5 */
+  --sidebar-primary-foreground: 338 84% 20%;
+  --sidebar-accent: 160 5% 16%;        /* #272B29 */
+  --sidebar-accent-foreground: 100 4% 89%;
+  --sidebar-border: 144 7% 27%;        /* #3F4943 */
+  --sidebar-ring: 345 100% 85%;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+
+  --color-sidebar: hsl(var(--sidebar));
+  --color-sidebar-foreground: hsl(var(--sidebar-foreground));
+  --color-sidebar-primary: hsl(var(--sidebar-primary));
+  --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
+  --color-sidebar-accent: hsl(var(--sidebar-accent));
+  --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
+  --color-sidebar-border: hsl(var(--sidebar-border));
+  --color-sidebar-ring: hsl(var(--sidebar-ring));
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-instrument-serif), ui-serif, Georgia, serif;
+  --font-mono: var(--font-source-code-pro), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    @apply scheme-light;
+  }
+
+  html.dark {
+    @apply scheme-dark;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* ── Reusable surfaces used across home / login / signup / profile ───────── */
+
+@utility theme-card {
+  @apply rounded-2xl border border-border bg-card text-card-foreground shadow-sm;
+}
+
+@utility theme-terminal {
+  @apply rounded-2xl border border-border bg-card text-card-foreground shadow-sm;
+}
+
+@utility theme-button-primary {
+  @apply inline-flex items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_10px_30px_-12px_hsl(var(--primary)/0.6)] transition duration-150 hover:not-disabled:-translate-y-px hover:not-disabled:shadow-[0_14px_34px_-12px_hsl(var(--primary)/0.7)];
+}
+
+@utility theme-label {
+  @apply inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-medium text-primary;
+}
+
+@utility theme-heading-accent {
+  @apply bg-gradient-to-r from-primary to-pink-500 bg-clip-text text-transparent;
 }

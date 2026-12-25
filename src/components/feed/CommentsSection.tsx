@@ -190,7 +190,7 @@ function CommentItem({ comment }: { comment: FeedComment }) {
             )}
           </p>
         </div>
-        <div className="mt-1 flex items-center gap-3 px-3 text-[11px] text-muted-foreground">
+        <div className="mt-1 flex items-center gap-3 px-3 text-xs text-muted-foreground">
           <time suppressHydrationWarning dateTime={comment.createdAt}>
             {relativeTime(comment.createdAt)}
           </time>

@@ -75,12 +75,12 @@ export function JourneySection() {
             <div className="absolute left-0 top-0 h-full w-1 bg-primary/70 opacity-60 transition-opacity duration-300 group-hover:opacity-100" />
             <div className="flex items-center border-b border-border px-4 py-3">
               <span className="text-xs text-muted-foreground">ProdTrix CLI</span>
-              <span className="ml-auto font-mono text-[11px] text-muted-foreground/70">
+              <span className="ml-auto font-mono text-xs text-muted-foreground">
                 0{index + 1}
               </span>
             </div>
 
-            <div className="space-y-2 px-6 py-6 font-mono text-[13px] leading-6 sm:px-7 sm:text-sm sm:leading-7">
+            <div className="space-y-2.5 px-6 py-6 font-mono text-sm leading-relaxed sm:px-7">
               <p className="font-semibold text-foreground">{step.command}</p>
               <p className="text-muted-foreground">{step.detail}</p>
               <p className="text-primary">{step.status}</p>

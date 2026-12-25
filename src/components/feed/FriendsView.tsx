@@ -95,7 +95,7 @@ export function FriendsView() {
             {t.value !== "suggestions" && listsByTab[t.value].length > 0 && (
               <span
                 className={cn(
-                  "rounded-full px-1.5 text-[11px] font-semibold tabular-nums",
+                  "rounded-full px-1.5 text-xs font-semibold tabular-nums",
                   t.value === "requests" ? "bg-destructive text-destructive-foreground" : "bg-foreground/10",
                 )}
               >

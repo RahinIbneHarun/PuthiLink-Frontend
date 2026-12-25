@@ -22,7 +22,7 @@ const itemVariants: Variants = {
 export function FormSection() {
   const router = useRouter();
 
-  const [login, { isLoading, error }] = useLoginMutation();
+  const [login, { isLoading }] = useLoginMutation();
   const [getMe] = useLazyGetMeQuery();
 
   const [email, setEmail] = useState("");
@@ -60,39 +60,43 @@ export function FormSection() {
 
         <form onSubmit={handleLogin} className="space-y-4 p-6 sm:p-8">
           <div className="space-y-2">
-            <label className="text-sm font-medium text-foreground">
+            <label htmlFor="login-email" className="text-sm font-medium text-foreground">
               Email address
             </label>
 
             <input
+              id="login-email"
               type="email"
               name="email"
+              autoComplete="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="alex@university.edu"
-              className="..."
+              className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-foreground">
+            <label htmlFor="login-password" className="text-sm font-medium text-foreground">
               Password
             </label>
 
             <input
+              id="login-password"
               type="password"
               name="password"
+              autoComplete="current-password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="..."
+              className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </div>
 
           {formError && (
-            <p className="text-sm text-red-500">{formError}</p>
+            <p className="text-sm text-destructive" role="alert">{formError}</p>
           )}
 
           <button

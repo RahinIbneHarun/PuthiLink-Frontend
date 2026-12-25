@@ -98,7 +98,7 @@ export function SystemDrawer() {
                 <span className="flex text-muted-foreground">{icon}</span>
                 <span className="flex-1">{label}</span>
                 {meta !== undefined && (
-                  <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
+                  <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
                     {meta}
                   </span>
                 )}

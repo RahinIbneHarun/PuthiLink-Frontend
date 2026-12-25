@@ -1,35 +1,39 @@
 "use client";
 
-import Link from "next/link";
+import { useState } from "react";
 import { SquarePen } from "lucide-react";
 import { PostCard } from "@/components/feed/PostCard";
-import { useMyPosts, useMyProfile } from "@/lib/feed/use-profile";
+import { useMyPosts } from "@/lib/profile/use-profile";
 
-const SHOWN = 5;
+const PAGE = 5;
 
 /** Your posts as the same cards you see in the feed. New posts are written with the box above. */
 export function ProfilePosts() {
-  const profile = useMyProfile();
-  const posts = useMyPosts();
-  const shown = posts.slice(0, SHOWN);
+  const { posts, isLoading, isError } = useMyPosts();
+  const [limit, setLimit] = useState(PAGE);
+  const shown = posts.slice(0, limit);
   const more = posts.length - shown.length;
 
   return (
     <section aria-labelledby="profile-posts" className="space-y-4">
       <div className="theme-card flex items-center gap-2 px-5 py-3.5">
         <SquarePen className="h-4 w-4 text-pink-500 dark:text-pink-400" />
-        <h2 id="profile-posts" className="text-sm font-semibold text-black dark:text-white">
+        <h2 id="profile-posts" className="text-sm font-semibold text-foreground">
           Posts
-          {!profile ? null : posts.length > 0 ? (
-            <span className="ml-1.5 font-normal text-black/50 dark:text-white/40">({posts.length})</span>
-          ) : null}
+          {posts.length > 0 && (
+            <span className="ml-1.5 font-normal text-muted-foreground">({posts.length})</span>
+          )}
         </h2>
       </div>
 
-      {!profile ? (
+      {isLoading ? (
         <div className="theme-card h-32 animate-pulse" aria-hidden />
+      ) : isError ? (
+        <p role="alert" className="theme-card px-6 py-10 text-center text-sm text-muted-foreground">
+          Couldn’t load your posts. Check the API and refresh.
+        </p>
       ) : posts.length === 0 ? (
-        <p className="theme-card px-6 py-10 text-center text-sm text-black/60 dark:text-white/40">
+        <p className="theme-card px-6 py-10 text-center text-sm text-muted-foreground">
           You haven’t posted anything yet. Use the box above to share your first post.
         </p>
       ) : (
@@ -38,12 +42,13 @@ export function ProfilePosts() {
             <PostCard key={post.id} post={post} />
           ))}
           {more > 0 && (
-            <Link
-              href="/admin/profile/add-post"
-              className="theme-card block px-5 py-3 text-center text-sm font-medium text-black/70 hover:underline dark:text-white/60"
+            <button
+              type="button"
+              onClick={() => setLimit((n) => n + PAGE)}
+              className="theme-card block w-full px-5 py-3 text-center text-sm font-medium text-foreground/85 hover:underline"
             >
-              See all {posts.length} posts
-            </Link>
+              Show more ({more} left)
+            </button>
           )}
         </>
       )}

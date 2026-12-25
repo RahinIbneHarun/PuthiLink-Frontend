@@ -25,17 +25,12 @@ export function FeedShell({ children }: { children: React.ReactNode }) {
         <FeedHeader />
       </Suspense>
       {standalone ? (
-        <main className="mx-auto min-w-0 max-w-[56rem] px-4 py-6 sm:px-6">{children}</main>
+        <main className="w-full px-4 py-6 sm:px-6 lg:px-8">{children}</main>
       ) : (
-        /* Spacers share leftover width equally, so edge gaps and gaps beside the feed match. */
-        <div className="lg:flex">
-          <Gap className="lg:block" />
+        <div className="w-full px-4 sm:px-6 lg:flex lg:items-start lg:gap-6 lg:px-8">
           <LeftSidebar />
-          <Gap className="lg:block" />
-          <main className="min-w-0 px-4 py-6 sm:px-6 lg:flex-[0_1_52rem] lg:px-0">{children}</main>
-          <Gap className="lg:block" />
+          <main className="min-w-0 flex-1 py-6">{children}</main>
           <RightSidebar />
-          <Gap className="xl:block" />
         </div>
       )}
       <Toaster
@@ -46,8 +41,4 @@ export function FeedShell({ children }: { children: React.ReactNode }) {
       />
     </div>
   );
-}
-
-function Gap({ className }: { className: string }) {
-  return <div aria-hidden className={`hidden min-w-6 flex-1 ${className}`} />;
 }

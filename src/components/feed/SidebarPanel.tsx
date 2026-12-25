@@ -20,7 +20,7 @@ export function SidebarPanel({
       )}
     >
       {title && (
-        <h2 className="mb-2 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+        <h2 className="mb-2 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">
           {icon}
           {title}
         </h2>

@@ -42,8 +42,8 @@ export default function HelpPage() {
       </div>
       <p className="text-sm text-muted-foreground">
         Still stuck?{" "}
-        <Link href="/support" className="font-medium text-foreground underline">
-          Contact support
+        <Link href="/feed/settings" className="font-medium text-foreground underline">
+          Check your settings
         </Link>
         .
       </p>

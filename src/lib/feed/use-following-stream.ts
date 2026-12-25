@@ -5,7 +5,8 @@ import { incrementNewPosts } from "@/features/feed/feedUiSlice";
 import { socialApi } from "@/features/social/socialApi";
 import { useAppDispatch, useAppStore } from "@/hooks/redux";
 
-const STREAM_URL = "/backend-api/feed/stream"; // placeholder — swap for the real SSE route
+const API_BASE = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/$/, "");
+const STREAM_URL = `${API_BASE}/feed/stream`;
 const DEMO_INTERVAL_MS = 45_000;
 
 interface NewPostEvent {

@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { ImagePlus, SquarePen } from "lucide-react";
 import { MyAvatar } from "@/components/profile/ProfileSideCards";
-import { useMyProfile } from "@/lib/feed/use-profile";
+import { useMyProfile } from "@/lib/profile/use-profile";
 
 const actionCls =
-  "flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold text-black/70 transition-colors hover:bg-black/5 dark:text-white/70 dark:hover:bg-white/10";
+  "flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold text-foreground/85 transition-colors hover:bg-muted";
 
 /** The "What's on your mind?" box. It opens the Add Post page. */
 export function ProfileComposer() {
-  const profile = useMyProfile();
+  const { profile } = useMyProfile();
   const firstName = profile?.name.split(" ")[0];
 
   return (
@@ -17,7 +17,7 @@ export function ProfileComposer() {
         <MyAvatar />
         <Link
           href="/admin/profile/add-post"
-          className="min-w-0 flex-1 truncate rounded-full bg-gray-100 px-4 py-2.5 text-left text-sm text-black/60 transition-colors hover:bg-gray-200 dark:bg-white/10 dark:text-white/50 dark:hover:bg-white/15"
+          className="min-w-0 flex-1 truncate rounded-full bg-muted px-4 py-2.5 text-left text-sm text-muted-foreground transition-colors hover:bg-muted/70"
         >
           {firstName ? `What’s on your mind, ${firstName}?` : "What’s on your mind?"}
         </Link>

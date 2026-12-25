@@ -24,6 +24,7 @@ const ROUTES = {
   posts: "/posts",
   feed: "/feed",
   post: (id: string) => `/posts/${id}`,
+  userPosts: (userId: string) => `/posts?user=${encodeURIComponent(userId)}`,
   react: (id: string) => `/posts/${id}/react`,
   comments: (id: string) => `/posts/${id}/comments`,
   comment: (commentId: string) => `/comments/${commentId}`,
@@ -31,7 +32,7 @@ const ROUTES = {
   // ── pending backend tables ──────────────────────────────────────────────
   saved: "/posts/saved",
   save: (id: string) => `/posts/${id}/save`,
-  report: (id: string) => `/posts/${id}/report`,
+  report: "/reports",
   view: (id: string) => `/posts/${id}/view`,
   watch: (id: string) => `/posts/${id}/watch`,
   notify: (id: string) => `/posts/${id}/notify`,
@@ -275,7 +276,13 @@ export const postsApi = baseApi.injectEndpoints({
       },
       serializeQueryArgs: ({ endpointName, queryArgs }) =>
         JSON.stringify({ endpointName, filters: queryArgs?.filters ?? null }),
-      merge: (current, incoming) => {
+      merge: (current, incoming, { arg }) => {
+        // Page 1 (no cursor) replaces the list so deleted/reported posts disappear on refetch.
+        if (!arg.cursor) {
+          current.items = incoming.items;
+          current.nextCursor = incoming.nextCursor;
+          return;
+        }
         const byId = new Map(current.items.map((p) => [p.id, p]));
         for (const item of incoming.items) {
           const existing = byId.get(item.id);
@@ -285,13 +292,27 @@ export const postsApi = baseApi.injectEndpoints({
         current.nextCursor = incoming.nextCursor;
       },
       forceRefetch: ({ currentArg, previousArg }) => currentArg?.cursor !== previousArg?.cursor,
-      providesTags: ["Post"],
+      providesTags: (result) =>
+        result
+          ? [...result.items.map(({ id }) => ({ type: "Post" as const, id })), "Post"]
+          : ["Post"],
       transformResponse: mapFeed,
     }),
 
     getPosts: builder.query<FeedPost[], void>({
       query: () => ROUTES.posts,
       transformResponse: (raw: RawFeedResponse) => mapFeed(raw).items,
+      providesTags: (result) =>
+        result
+          ? [...result.map(({ id }) => ({ type: "Post" as const, id })), "Post"]
+          : ["Post"],
+    }),
+
+    /** One user's posts (profile page) — avoids downloading every post to filter client-side. */
+    getUserPosts: builder.query<FeedPost[], string>({
+      query: (userId) => ROUTES.userPosts(userId),
+      transformResponse: (raw: RawFeedResponse) =>
+        mapFeed(raw).items.sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
       providesTags: (result) =>
         result
           ? [...result.map(({ id }) => ({ type: "Post" as const, id })), "Post"]
@@ -313,11 +334,25 @@ export const postsApi = baseApi.injectEndpoints({
     updatePost: builder.mutation<FeedPost, { id: string; changes: Partial<FeedPost> }>({
       query: ({ id, changes }) => ({ url: ROUTES.post(id), method: "PATCH", body: changes }),
       transformResponse: mapPost,
-      invalidatesTags: (result, error, { id }) => [{ type: "Post", id }],
+      invalidatesTags: (result, error, { id }) => [{ type: "Post", id }, "Post"],
     }),
 
     deletePost: builder.mutation<{ success: boolean }, string>({
       query: (id) => ({ url: ROUTES.post(id), method: "DELETE" }),
+      async onQueryStarted(id, { dispatch, queryFulfilled, getState }) {
+        const patches = feedCacheArgs(getState).map((args) =>
+          dispatch(
+            postsApi.util.updateQueryData("getFeed", args, (draft) => {
+              draft.items = draft.items.filter((p) => p.id !== id);
+            }),
+          ),
+        );
+        try {
+          await queryFulfilled;
+        } catch {
+          patches.forEach((p) => p.undo());
+        }
+      },
       invalidatesTags: (result, error, id) => [
         { type: "Post", id },
         "Post",
@@ -472,6 +507,16 @@ export const postsApi = baseApi.injectEndpoints({
       invalidatesTags: (result, error, { postId }) => [{ type: "Comment", id: postId }],
     }),
 
+    updateComment: builder.mutation<FeedComment, { postId: string; commentId: string; text: string }>({
+      query: ({ commentId, text }) => ({
+        url: ROUTES.comment(commentId),
+        method: "PATCH",
+        body: { text },
+      }),
+      transformResponse: mapComment,
+      invalidatesTags: (result, error, { postId }) => [{ type: "Comment", id: postId }],
+    }),
+
     deleteComment: builder.mutation<{ success: boolean }, { postId: string; commentId: string }>({
       query: ({ commentId }) => ({
         url: ROUTES.comment(commentId),
@@ -490,10 +535,24 @@ export const postsApi = baseApi.injectEndpoints({
       { postId: string; reason: ReportReason; details: string }
     >({
       query: ({ postId, reason, details }) => ({
-        url: ROUTES.report(postId),
+        url: ROUTES.report,
         method: "POST",
-        body: { reason, details },
+        body: { targetType: "post", targetId: postId, postId, reason, details },
       }),
+      async onQueryStarted({ postId }, { dispatch, queryFulfilled, getState }) {
+        const patches = feedCacheArgs(getState).map((args) =>
+          dispatch(
+            postsApi.util.updateQueryData("getFeed", args, (draft) => {
+              draft.items = draft.items.filter((p) => p.id !== postId);
+            }),
+          ),
+        );
+        try {
+          await queryFulfilled;
+        } catch {
+          patches.forEach((p) => p.undo());
+        }
+      },
       // A reported post disappears from the viewer's feed.
       invalidatesTags: (result, error, { postId }) => [
         { type: "Post", id: postId },
@@ -530,6 +589,7 @@ export const {
   useGetFeedQuery,
   useGetPostsQuery,
   useGetPostQuery,
+  useGetUserPostsQuery,
   useCreatePostMutation,
   useUpdatePostMutation,
   useDeletePostMutation,
@@ -539,6 +599,7 @@ export const {
   useClearSavedMutation,
   useGetPostCommentsQuery,
   useAddCommentMutation,
+  useUpdateCommentMutation,
   useDeleteCommentMutation,
   useDeleteMediaMutation,
   useReportPostMutation,

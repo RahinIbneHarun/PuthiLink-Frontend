@@ -28,7 +28,7 @@ export function VersionBadge({ post }: { post: FeedPost }) {
           type="button"
           onMouseEnter={() => setOpen(true)}
           onMouseLeave={() => setOpen(false)}
-          className="inline-flex h-5 items-center rounded-md border border-border bg-muted px-1.5 font-mono text-[11px] font-semibold text-foreground"
+          className="inline-flex h-5 items-center rounded-md border border-border bg-muted px-1.5 font-mono text-xs font-semibold text-foreground"
           aria-label={`Version ${current.version}, show changelog`}
         >
           v{current.version}
@@ -43,7 +43,7 @@ export function VersionBadge({ post }: { post: FeedPost }) {
         <p className="flex items-center gap-1.5 text-xs font-semibold">
           <History className="size-3.5" /> Changelog
         </p>
-        <p className="mt-0.5 text-[11px] text-muted-foreground">
+        <p className="mt-0.5 text-xs text-muted-foreground">
           Last edited {fmt(current.editedAt)}
         </p>
         <ol className="mt-2 space-y-2 border-l border-border pl-3">

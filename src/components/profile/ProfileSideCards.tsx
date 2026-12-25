@@ -9,15 +9,16 @@ import { useGetFriendListsQuery } from "@/features/social/socialApi";
 import type { FeedCreator } from "@/interfaces/feed.interface";
 import { attachmentKind } from "@/lib/profile/attachments";
 import { useCreatorMap } from "@/lib/feed/use-creators";
-import { useMyPosts, useMyProfile } from "@/lib/feed/use-profile";
+import { useMyPosts, useMyProfile } from "@/lib/profile/use-profile";
 
-const cardTitle = "text-lg font-bold text-black dark:text-white";
-const mutedText = "text-sm text-black/60 dark:text-white/50";
+const cardTitle = "text-lg font-bold text-foreground";
+const mutedText = "text-sm text-muted-foreground";
 
 /** Short facts about the person, like Facebook's "Intro" card. */
 export function ProfileIntro() {
-  const profile = useMyProfile();
+  const { profile, isError } = useMyProfile();
 
+  if (isError) return null; // the header already shows the error + retry
   if (!profile) {
     return <section className="theme-card h-44 animate-pulse" aria-busy="true" />;
   }
@@ -32,11 +33,13 @@ export function ProfileIntro() {
   return (
     <section className="theme-card space-y-4 p-5">
       <h2 className={cardTitle}>Intro</h2>
-      <p className="text-center text-sm italic text-black/70 dark:text-white/60">“{profile.bio}”</p>
+      {profile.bio && (
+        <p className="text-center text-sm italic text-foreground/85">“{profile.bio}”</p>
+      )}
       <ul className="space-y-3 text-sm">
         {rows.map(({ icon: Icon, text, tone }) => (
-          <li key={text} className="flex items-center gap-3 text-black dark:text-white">
-            <Icon className="h-5 w-5 shrink-0 text-black/50 dark:text-white/40" />
+          <li key={text} className="flex items-center gap-3 text-foreground">
+            <Icon className="h-5 w-5 shrink-0 text-muted-foreground" />
             <span className={`min-w-0 break-words ${tone}`}>{text}</span>
           </li>
         ))}
@@ -53,8 +56,7 @@ export function ProfileIntro() {
 
 /** A grid of the photos you have attached to your posts. */
 export function ProfilePhotos() {
-  const profile = useMyProfile();
-  const posts = useMyPosts();
+  const { posts, isLoading, isError } = useMyPosts();
   const photos = posts
     .flatMap((p) => p.attachments ?? [])
     .filter((a) => attachmentKind(a.type) === "image")
@@ -63,8 +65,10 @@ export function ProfilePhotos() {
   return (
     <section className="theme-card space-y-3 p-5">
       <h2 className={cardTitle}>Photos</h2>
-      {!profile ? (
-        <div className="h-24 animate-pulse rounded-xl bg-gray-100 dark:bg-white/5" aria-hidden />
+      {isLoading ? (
+        <div className="h-24 animate-pulse rounded-xl bg-muted" aria-hidden />
+      ) : isError ? (
+        <p className={mutedText}>Couldn’t load your photos.</p>
       ) : photos.length === 0 ? (
         <p className={mutedText}>Photos you add to your posts will show up here.</p>
       ) : (
@@ -80,7 +84,7 @@ export function ProfilePhotos() {
 
 /** Your friends, shown as a small grid with a link to the full Friends page. */
 export function ProfileFriends() {
-  const { data: friendLists, isLoading } = useGetFriendListsQuery();
+  const { data: friendLists, isLoading, isError } = useGetFriendListsQuery();
   const creatorById = useCreatorMap();
   const friends = (friendLists?.friends ?? [])
     .map((id) => creatorById.get(id))
@@ -91,17 +95,19 @@ export function ProfileFriends() {
     <section className="theme-card space-y-3 p-5">
       <div className="flex items-baseline justify-between gap-2">
         <h2 className={cardTitle}>Friends</h2>
-        <Link href="/feed/friends" className="text-sm font-medium text-black/60 hover:underline dark:text-white/50">
+        <Link href="/feed/friends" className="text-sm font-medium text-muted-foreground hover:text-foreground hover:underline">
           See all
         </Link>
       </div>
 
       {loading ? (
-        <div className="h-24 animate-pulse rounded-xl bg-gray-100 dark:bg-white/5" aria-hidden />
+        <div className="h-24 animate-pulse rounded-xl bg-muted" aria-hidden />
+      ) : isError ? (
+        <p className={mutedText}>Couldn’t load your friends.</p>
       ) : friends.length === 0 ? (
         <p className={mutedText}>
           No friends yet.{" "}
-          <Link href="/feed/friends" className="font-medium text-black underline-offset-2 hover:underline dark:text-white">
+          <Link href="/feed/friends" className="font-medium text-foreground underline-offset-2 hover:underline">
             Find people to add
           </Link>
           .
@@ -116,7 +122,7 @@ export function ProfileFriends() {
               <li key={c.id}>
                 <Link href={`/feed/creator/${c.id}`} className="flex flex-col items-center gap-1.5 text-center">
                   <CreatorAvatar creator={c} size={64} />
-                  <span className="w-full truncate text-xs font-medium text-black dark:text-white">{c.name}</span>
+                  <span className="w-full truncate text-xs font-medium text-foreground">{c.name}</span>
                 </Link>
               </li>
             ))}
@@ -129,15 +135,15 @@ export function ProfileFriends() {
 
 /** Small round profile photo used next to the "What's on your mind?" box. */
 export function MyAvatar({ size = 40 }: { size?: number }) {
-  const profile = useMyProfile();
+  const { profile } = useMyProfile();
 
   return (
     <span
-      className="relative inline-block shrink-0 overflow-hidden rounded-full bg-gray-200 dark:bg-white/10"
+      className="relative inline-block shrink-0 overflow-hidden rounded-full bg-muted"
       style={{ width: size, height: size }}
     >
       {profile?.avatarUrl && (
-        <Image src={profile.avatarUrl} alt="" fill sizes={`${size}px`} className="object-cover" />
+        <Image src={profile.avatarUrl} alt="" fill unoptimized sizes={`${size}px`} className="object-cover" />
       )}
     </span>
   );

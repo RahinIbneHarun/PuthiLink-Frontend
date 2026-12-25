@@ -90,7 +90,7 @@ export function FeedHeader() {
       >
         <SlidersHorizontal className="size-4" />
         {filterCount > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 flex size-4 items-center justify-center rounded-full bg-destructive text-[9px] font-bold text-destructive-foreground">
+          <span className="absolute -right-0.5 -top-0.5 flex size-4 items-center justify-center rounded-full bg-destructive text-xs font-bold text-destructive-foreground">
             {filterCount}
           </span>
         )}

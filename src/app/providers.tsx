@@ -1,24 +1,24 @@
 "use client";
 
+import { useState } from "react";
 import { Provider } from "react-redux";
-import { use, useState } from "react";
-import { io } from "next/cache";
+import { ThemeProvider } from "next-themes";
 
 import { makeStore } from "@/lib/store";
 
-//Makes the Redux store available to React
+//Makes the Redux store and the light/dark theme available to React
 export default function Providers({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  //use(io());
-
   const [store] = useState(makeStore);
 
   return (
     <Provider store={store}>
-      {children}
+      <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+        {children}
+      </ThemeProvider>
     </Provider>
   );
 }
