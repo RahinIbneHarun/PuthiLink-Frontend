@@ -25,7 +25,7 @@ export function Newsfeed() {
   // Cursor of the next backend page; null while on the first page.
   const [cursor, setCursor] = useState<string | null>(null);
   const { data: page, isFetching, isError } = useGetFeedQuery({ cursor, filters });
-
+  //console.log(data);
   const posts = useMemo(() => {
     // Server filters are sent as query params; this client pass keeps the
     // UI correct even if the backend ignores one (and powers the version

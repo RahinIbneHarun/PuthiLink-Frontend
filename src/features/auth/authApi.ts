@@ -9,7 +9,7 @@ const ROUTES = {
   register: "/auth/register",
   login: "/auth/login",
   me: "/auth/me",
-  refresh: "/auth/refresh", // must match REFRESH_ROUTE in services/baseApi.ts
+  //refresh: "/auth/refresh", // must match REFRESH_ROUTE in services/baseApi.ts
   logout: "/auth/logout",
 } as const;
 
@@ -40,14 +40,14 @@ export interface AuthUser {
 }
 
 /** Keeps the body-issued access token in memory (no-op under cookie auth). */
-async function captureToken(queryFulfilled: Promise<{ data: LoginResponse | { accessToken?: string } }>) {
-  try {
-    const { data } = await queryFulfilled;
-    setAccessToken(data?.accessToken);
-  } catch {
-    /* failed auth leaves any previous token untouched */
-  }
-}
+// async function captureToken(queryFulfilled: Promise<{ data: LoginResponse | { accessToken?: string } }>) {
+//   try {
+//     const { data } = await queryFulfilled;
+//     setAccessToken(data?.accessToken);
+//   } catch {
+//     /* failed auth leaves any previous token untouched */
+//   }
+// }
 
 // Defines authentication API operations
 export const authApi = baseApi.injectEndpoints({
@@ -58,7 +58,7 @@ export const authApi = baseApi.injectEndpoints({
         method: "POST",
         body: credentials,
       }),
-      onQueryStarted: (_, { queryFulfilled }) => captureToken(queryFulfilled),
+      //onQueryStarted: (_, { queryFulfilled }) => captureToken(queryFulfilled),
     }),
 
     register: builder.mutation<LoginResponse, RegisterRequest>({
@@ -67,7 +67,7 @@ export const authApi = baseApi.injectEndpoints({
         method: "POST",
         body: account,
       }),
-      onQueryStarted: (_, { queryFulfilled }) => captureToken(queryFulfilled),
+      //onQueryStarted: (_, { queryFulfilled }) => captureToken(queryFulfilled),
     }),
 
     getMe: builder.query<AuthUser, void>({
@@ -77,13 +77,13 @@ export const authApi = baseApi.injectEndpoints({
       }),
     }),
 
-    refresh: builder.mutation<{ accessToken?: string }, void>({
-      query: () => ({
-        url: ROUTES.refresh,
-        method: "POST",
-      }),
-      onQueryStarted: (_, { queryFulfilled }) => captureToken(queryFulfilled),
-    }),
+    // refresh: builder.mutation<{ accessToken?: string }, void>({
+    //   query: () => ({
+    //     url: ROUTES.refresh,
+    //     method: "POST",
+    //   }),
+    //   onQueryStarted: (_, { queryFulfilled }) => captureToken(queryFulfilled),
+    // }),
 
     logout: builder.mutation<LoginResponse, void>({
       query: () => ({
