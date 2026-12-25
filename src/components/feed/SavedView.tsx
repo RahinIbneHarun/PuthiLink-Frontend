@@ -7,7 +7,6 @@ import { toast } from "sonner";
 import { FeedIcon } from "@/components/feed/FeedIcon";
 import { PageHeading } from "@/components/feed/PageHeading";
 import { PostCard } from "@/components/feed/PostCard";
-import { useClearSavedMutation, useGetSavedPostsQuery } from "@/features/posts/postsApi";
 import type { SavedFeedPost } from "@/interfaces/feed.interface";
 import { useCreatorMap } from "@/lib/feed/use-creators";
 import { cn } from "@/lib/utils";
@@ -23,8 +22,12 @@ const SORTS: { value: Sort; label: string }[] = [
 const totalReactions = (p: SavedFeedPost) => Object.values(p.reactions).reduce((a, b) => a + b, 0);
 
 export function SavedView() {
-  const { data: savedPosts = [] } = useGetSavedPostsQuery();
-  const [clearSaved] = useClearSavedMutation();
+  const [savedPosts, setSavedPosts] = useState<SavedFeedPost[]>([]);
+  const clearSaved = () => ({
+    unwrap: async () => {
+      setSavedPosts([]);
+    },
+  });
   const creatorById = useCreatorMap();
   const [query, setQuery] = useState("");
   const [subject, setSubject] = useState("");

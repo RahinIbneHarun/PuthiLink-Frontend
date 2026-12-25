@@ -9,7 +9,15 @@ import { useCreatePostMutation, type NewPostInput } from "@/features/posts/posts
 const inputCls =
   "w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20";
 
-const EMPTY: NewPostInput = { title: "", body: "", category: "academic", subject: "", chapter: "", topic: "" };
+const EMPTY: NewPostInput = {
+  title: "",
+  content: "",
+  postType: "ACADEMIC",
+  topic: "",
+  chapter: "",
+  lesson: "",
+  visibility: "public",
+};
 
 /** Add Post form → POST /posts. On success the "Post" tag refetches the feed and profile. */
 export function AddPostForm() {
@@ -21,7 +29,14 @@ export function AddPostForm() {
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     try {
-      await createPost({ ...form, title: form.title.trim(), body: form.body.trim() }).unwrap();
+      await createPost({
+        ...form,
+        title: form.title.trim(),
+        content: form.content.trim(),
+        topic: form.topic.trim() || "General",
+        chapter: form.chapter?.trim() || undefined,
+        lesson: form.lesson?.trim() || undefined,
+      }).unwrap();
       toast.success("Post published");
       router.push("/admin/profile");
     } catch {
@@ -37,31 +52,31 @@ export function AddPostForm() {
       </label>
       <label className="block space-y-1 text-sm font-medium">
         <span>Content</span>
-        <textarea required rows={8} value={form.body} onChange={(e) => set("body", e.target.value)} className={inputCls} />
+        <textarea required rows={8} value={form.content} onChange={(e) => set("content", e.target.value)} className={inputCls} />
       </label>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="space-y-1 text-sm font-medium">
-          <span>Category</span>
+          <span>Post type</span>
           <select
-            value={form.category}
-            onChange={(e) => set("category", e.target.value as NewPostInput["category"])}
+            value={form.postType}
+            onChange={(e) => set("postType", e.target.value)}
             className={inputCls}
           >
-            <option value="academic">Academic</option>
-            <option value="non-academic">Non-academic</option>
+            <option value="ACADEMIC">Academic</option>
+            <option value="NON_ACADEMIC">Non-academic</option>
           </select>
         </label>
         <label className="space-y-1 text-sm font-medium">
-          <span>Subject</span>
-          <input value={form.subject} onChange={(e) => set("subject", e.target.value)} className={inputCls} />
+          <span>Topic</span>
+          <input required value={form.topic} onChange={(e) => set("topic", e.target.value)} className={inputCls} />
         </label>
         <label className="space-y-1 text-sm font-medium">
           <span>Chapter</span>
-          <input value={form.chapter} onChange={(e) => set("chapter", e.target.value)} className={inputCls} />
+          <input value={form.chapter ?? ""} onChange={(e) => set("chapter", e.target.value)} className={inputCls} />
         </label>
         <label className="space-y-1 text-sm font-medium">
-          <span>Topic</span>
-          <input value={form.topic} onChange={(e) => set("topic", e.target.value)} className={inputCls} />
+          <span>Lesson</span>
+          <input value={form.lesson ?? ""} onChange={(e) => set("lesson", e.target.value)} className={inputCls} />
         </label>
       </div>
       <div className="flex justify-end">

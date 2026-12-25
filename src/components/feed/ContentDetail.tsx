@@ -14,6 +14,7 @@ import { ShareDialog, sharePost } from "@/components/feed/ShareDialog";
 import { VersionBadge } from "@/components/feed/VersionBadge";
 import { useGetPostQuery } from "@/features/posts/postsApi";
 import { useGetCreatorsQuery } from "@/features/social/socialApi";
+import { postToFeedPost } from "@/lib/feed/adapters";
 import { filtersToQuery, formatDuration } from "@/lib/feed/utils";
 import { useCreator, useCurrentUserId } from "@/lib/feed/use-creators";
 import { useWatchTimer } from "@/lib/feed/use-watch-timer";
@@ -22,7 +23,8 @@ import { PostAttachments } from "@/components/profile/PostAttachments";
 
 /** Single post view: taxonomy, cover stage, timer, reactions and comments. */
 export function ContentDetail({ id }: { id: string }) {
-  const { data: post, isLoading: postLoading, isError: postError, refetch } = useGetPostQuery(id);
+  const { data: rawPost, isLoading: postLoading, isError: postError, refetch } = useGetPostQuery(id);
+  const post = rawPost ? postToFeedPost(rawPost) : undefined;
   const { isLoading: creatorsLoading } = useGetCreatorsQuery();
   const creator = useCreator(post?.creatorId);
   const currentUserId = useCurrentUserId();

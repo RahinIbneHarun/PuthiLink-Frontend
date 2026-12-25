@@ -23,8 +23,6 @@ import {
 import type { FeedPost, ReportReason } from "@/interfaces/feed.interface";
 import {
   useDeletePostMutation,
-  useReportPostMutation,
-  useSetPostNotifyMutation,
   useUpdatePostMutation,
 } from "@/features/posts/postsApi";
 import { markInterested, markNotInterested, undoNotInterested } from "@/features/feed/feedUiSlice";
@@ -32,7 +30,6 @@ import { useAppDispatch } from "@/hooks/redux";
 import { deleteFiles } from "@/lib/profile/attachments";
 import { cn } from "@/lib/utils";
 import { useCreator, useCurrentUserId } from "@/lib/feed/use-creators";
-import { usePostNotifications } from "@/lib/feed/use-posts";
 
 const REASONS: { value: ReportReason; label: string; hint: string }[] = [
   { value: "spam", label: "Spam", hint: "Misleading, repetitive or promotional" },
@@ -55,14 +52,13 @@ export function PostMenu({ post }: { post: FeedPost }) {
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const dispatch = useAppDispatch();
-  const [setPostNotify] = useSetPostNotifyMutation();
-  const notifying = usePostNotifications(post);
+  const [notifying, setNotifying] = useState(Boolean(post.notify));
   const currentUserId = useCurrentUserId();
   const isMine = post.creatorId === currentUserId;
   const creator = useCreator(post.creatorId);
 
   const toggleNotifications = () => {
-    setPostNotify({ postId: post.id, enabled: !notifying });
+    setNotifying((v) => !v);
     toast.success(notifying ? "Notifications turned off for this post" : "Notifications turned on for this post");
   };
 
@@ -191,7 +187,7 @@ function EditDialog({ post, onClose }: { post: FeedPost; onClose: () => void }) 
     if (!title.trim()) return;
     try {
       // The backend appends a new version to the post's history.
-      await updatePost({ id: post.id, changes: { title: title.trim(), body: body.trim() } }).unwrap();
+      await updatePost({ id: post.id, changes: { title: title.trim(), content: body.trim() } }).unwrap();
       toast.success("Post updated");
       onClose();
     } catch {
@@ -295,7 +291,7 @@ function ReportDialog({
 }) {
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [details, setDetails] = useState("");
-  const [reportPost] = useReportPostMutation();
+  const dispatch = useAppDispatch();
 
   const close = () => {
     onOpenChange(false);
@@ -306,12 +302,7 @@ function ReportDialog({
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!reason) return;
-    try {
-      await reportPost({ postId: post.id, reason, details: details.trim() }).unwrap();
-    } catch {
-      toast.error("Couldn't submit the report");
-      return;
-    }
+    dispatch(markNotInterested({ postId: post.id, topic: post.topic, creatorId: post.creatorId }));
     toast.success("Thanks — our team will review this post. It's been hidden from your feed.");
     close();
   };

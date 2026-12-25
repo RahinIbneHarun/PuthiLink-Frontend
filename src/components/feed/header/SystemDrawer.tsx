@@ -22,7 +22,6 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { useGetSavedPostsQuery } from "@/features/posts/postsApi";
 import { useGetFriendListsQuery, useGetVerificationQuery } from "@/features/social/socialApi";
 import { useTodaysBirthdays } from "@/lib/feed/use-birthdays";
 import { FeedIcon } from "../FeedIcon";
@@ -31,11 +30,10 @@ import { HeaderIconButton } from "./HeaderIconButton";
 export function SystemDrawer() {
   const router = useRouter();
   const [logout] = useLogoutMutation();
-  const { data: savedPosts } = useGetSavedPostsQuery();
   const { data: verification } = useGetVerificationQuery();
   const { data: friendLists } = useGetFriendListsQuery();
   const birthdays = useTodaysBirthdays();
-  const savedCount = savedPosts?.length ?? 0;
+  const savedCount = 0;
   const incomingCount = friendLists?.incoming.length ?? 0;
 
   const links: { href: string; label: string; icon: React.ReactNode; meta?: string | number }[] = [

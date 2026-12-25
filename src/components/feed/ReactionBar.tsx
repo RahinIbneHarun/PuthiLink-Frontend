@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { useSetReactionMutation } from "@/features/posts/postsApi";
+import { UI_TO_API_REACTION } from "@/lib/feed/adapters";
 import { useReactionCounts } from "@/lib/feed/use-posts";
 import type { FeedPost, ReactionType } from "@/interfaces/feed.interface";
 import { AnimatedCount } from "./AnimatedCount";
@@ -29,7 +30,12 @@ export function ReactionBar({ post }: { post: FeedPost }) {
             type="button"
             whileTap={{ scale: 0.9 }}
             // Clicking the active reaction removes it (DELETE /posts/:id/react).
-            onClick={() => setReaction({ postId: post.id, reaction: active ? null : type })}
+            onClick={() =>
+              setReaction({
+                postId: post.id,
+                reaction: active ? null : UI_TO_API_REACTION[type],
+              })
+            }
             aria-pressed={active}
             title={active ? `Remove ${label}` : label}
             aria-label={`${label}, ${counts[type]}`}

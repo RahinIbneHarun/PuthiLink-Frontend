@@ -9,7 +9,7 @@ import { Sheet,
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { useAddCommentMutation, useDeleteCommentMutation } from "@/features/posts/postsApi";
+import { useAddCommentMutation, useDeleteCommentMutation } from "@/features/social/socialApi";
 import type { FeedComment } from "@/interfaces/feed.interface";
 import { relativeTime } from "@/lib/feed/utils";
 import { useCreator, useCurrentUserId } from "@/lib/feed/use-creators";

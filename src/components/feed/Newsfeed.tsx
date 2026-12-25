@@ -7,9 +7,10 @@ import { Loader2, X } from "lucide-react";
 import { CreatorAvatar } from "@/components/feed/CreatorAvatar";
 import { FollowButton } from "@/components/feed/FollowButton";
 import { PostCard } from "@/components/feed/PostCard";
-import { useGetFeedQuery } from "@/features/posts/postsApi";
+import { useGetFeedQuery } from "@/features/feed/feedApi";
 import { useAppSelector } from "@/hooks/redux";
 import type { FeedFilters } from "@/interfaces/feed.interface";
+import { feedItemToFeedPost } from "@/lib/feed/adapters";
 import { filtersFromParams, filtersToQuery, matchesFilters, rankPosts } from "@/lib/feed/utils";
 import { useCreatorMap } from "@/lib/feed/use-creators";
 
@@ -22,15 +23,22 @@ export function Newsfeed() {
   const creatorAffinity = useAppSelector((s) => s.feedUi.creatorAffinity);
   const creatorById = useCreatorMap();
 
-  // Cursor of the next backend page; null while on the first page.
-  const [cursor, setCursor] = useState<string | null>(null);
-  const { data: page, isFetching, isError, refetch } = useGetFeedQuery({ cursor, filters });
+  // Page number for backend pagination (starts at 1).
+  const [pageNum, setPageNum] = useState(1);
+  const { data: page, isFetching, isError, refetch } = useGetFeedQuery({
+    page: pageNum,
+    filters: {
+      ...(filters.topic ? { topic: filters.topic } : {}),
+      ...(filters.q ? { search: filters.q } : {}),
+    },
+  });
 
   const posts = useMemo(() => {
     // Server filters are sent as query params; this client pass keeps the
     // UI correct even if the backend ignores one (and powers the version
     // filter, which has no backend column).
-    const visible = (page?.items ?? []).filter(
+    const adapted = (page?.items ?? []).map(feedItemToFeedPost);
+    const visible = adapted.filter(
       (p) =>
         !hidden.includes(p.id) &&
         matchesFilters(p, filters, creatorById.get(p.creatorId)?.name),
@@ -38,31 +46,31 @@ export function Newsfeed() {
     return rankPosts(visible, topicAffinity, creatorAffinity);
   }, [page, filters, hidden, topicAffinity, creatorAffinity, creatorById]);
 
-  // Infinite scroll: ask for the next cursor when the sentinel appears.
+  // Infinite scroll: ask for the next page when the sentinel appears.
   const sentinel = useRef<HTMLDivElement>(null);
-  const nextCursor = page?.nextCursor ?? null;
-  const loadingMore = isFetching && cursor !== null;
+  const nextPage = page?.nextPage ?? null;
+  const loadingMore = isFetching && pageNum > 1;
 
   // Restart from page one whenever the filters change (adjust-during-render).
   const filterKey = params.toString();
   const [prevFilterKey, setPrevFilterKey] = useState(filterKey);
   if (filterKey !== prevFilterKey) {
     setPrevFilterKey(filterKey);
-    setCursor(null);
+    setPageNum(1);
   }
 
   useEffect(() => {
     const el = sentinel.current;
-    if (!el || !nextCursor || loadingMore) return;
+    if (!el || !nextPage || loadingMore) return;
     const io = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting && nextCursor) setCursor(nextCursor);
+        if (entry.isIntersecting && nextPage) setPageNum(nextPage);
       },
       { rootMargin: "600px 0px" },
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [nextCursor, loadingMore]);
+  }, [nextPage, loadingMore]);
 
   const creator = filters.creator ? creatorById.get(filters.creator) : undefined;
 
@@ -131,7 +139,7 @@ export function Newsfeed() {
               Retry
             </button>
           </div>
-        ) : nextCursor ? (
+        ) : nextPage ? (
           <Loader2 className="size-5 animate-spin text-muted-foreground" aria-label="Loading more" />
         ) : (
           posts.length > 0 && <p className="text-xs text-muted-foreground">You&apos;re all caught up ✨</p>

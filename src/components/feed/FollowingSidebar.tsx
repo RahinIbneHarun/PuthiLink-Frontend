@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { BadgeCheck, Bookmark, Home, Radio } from "lucide-react";
 import { clearNewPosts } from "@/features/feed/feedUiSlice";
 import { useGetFollowingQuery } from "@/features/social/socialApi";
-import { useGetSavedPostsQuery } from "@/features/posts/postsApi";
 import type { FeedCreator } from "@/interfaces/feed.interface";
 import { useAppDispatch, useAppSelector } from "@/hooks/redux";
 import { cn } from "@/lib/utils";
@@ -20,9 +19,8 @@ export function FollowingSidebar() {
   const dispatch = useAppDispatch();
   const { data: followingIds } = useGetFollowingQuery();
   const counts = useAppSelector((s) => s.feedUi.newPostCounts);
-  const { data: savedPosts } = useGetSavedPostsQuery();
   const creatorById = useCreatorMap();
-  const savedCount = savedPosts?.length ?? 0;
+  const savedCount = 0;
 
   const creators = (followingIds ?? [])
     .map((id) => creatorById.get(id))

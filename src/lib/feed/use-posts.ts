@@ -1,18 +1,21 @@
 "use client";
 
-import { useGetPostCommentsQuery, useGetPostsQuery } from "@/features/posts/postsApi";
+import { useMemo } from "react";
+import { useGetPostsQuery } from "@/features/posts/postsApi";
+import { useGetPostCommentsQuery } from "@/features/social/socialApi";
 import type { FeedComment, FeedPost, ReactionType } from "@/interfaces/feed.interface";
+import { postToFeedPost } from "./adapters";
 
 const EMPTY_POSTS: FeedPost[] = [];
 const EMPTY_COMMENTS: FeedComment[] = [];
 
-/** Every feed post (replaces the old `useAllPosts()` from the missing feed-store). */
+/** Every feed post (adapted from the paginated `postsApi.getPosts` endpoint). */
 export function useAllPosts(): FeedPost[] {
   const { data } = useGetPostsQuery();
-  return data ?? EMPTY_POSTS;
+  return useMemo(() => (data?.items ? data.items.map(postToFeedPost) : EMPTY_POSTS), [data]);
 }
 
-/** Comments for one post, newest last (replaces the old `usePostComments(id)`). */
+/** Comments for one post, newest last (from `socialApi`). */
 export function usePostComments(postId: string): FeedComment[] {
   const { data } = useGetPostCommentsQuery(postId);
   return data ?? EMPTY_COMMENTS;

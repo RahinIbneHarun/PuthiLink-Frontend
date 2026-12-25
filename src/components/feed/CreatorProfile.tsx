@@ -5,15 +5,15 @@ import { FeedIcon } from "@/components/feed/FeedIcon";
 import { CreatorAvatar } from "@/components/feed/CreatorAvatar";
 import { FollowButton } from "@/components/feed/FollowButton";
 import { PostCard } from "@/components/feed/PostCard";
-import { useGetPostsQuery } from "@/features/posts/postsApi";
 import { useGetCreatorsQuery } from "@/features/social/socialApi";
 import { useCreator } from "@/lib/feed/use-creators";
+import { useAllPosts } from "@/lib/feed/use-posts";
 
 /** A creator's public profile: header card plus their posts, newest first. */
 export function CreatorProfile({ id }: { id: string }) {
   const { isLoading: creatorsLoading, isError: creatorsError, refetch } = useGetCreatorsQuery();
   const creator = useCreator(id);
-  const { data: allPosts } = useGetPostsQuery();
+  const allPosts = useAllPosts();
 
   if (creatorsError) {
     return (
