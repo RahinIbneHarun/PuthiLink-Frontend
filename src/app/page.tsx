@@ -16,8 +16,10 @@ export default function Home() {
         initial="hidden"
         animate="visible"
       >
+        
         <HeroSection />
         <CliSection />
+
       </motion.div>
 
       <JourneySection />
