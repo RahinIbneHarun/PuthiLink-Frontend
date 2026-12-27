@@ -14,7 +14,7 @@ export function ProfileView() {
   const [editOpen, setEditOpen] = useState(false);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6">
+    <div className="w-full space-y-5 px-4 py-6 sm:px-6 lg:px-8">
       <ProfileHeader tab={tab} onTab={setTab} onEdit={() => setEditOpen(true)} />
 
       {tab === "posts" ? (

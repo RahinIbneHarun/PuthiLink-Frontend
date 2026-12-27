@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock, Eye, Sparkles, Users } from "lucide-react";
+import { Clock, Eye, Heart, MessageCircle, Users } from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -10,8 +10,9 @@ import {
 } from "@/components/ui/sheet";
 import type { FeedPost } from "@/interfaces/feed.interface";
 import { formatDuration } from "@/lib/feed/utils";
-import { useEffectiveInsights } from "@/lib/feed/use-posts";
+import { useEffectiveInsights, usePostComments } from "@/lib/feed/use-posts";
 import { FeedIcon } from "./FeedIcon";
+import { REACTIONS } from "./ReactionBar";
 
 export function InsightsDialog({
   post,
@@ -23,31 +24,33 @@ export function InsightsDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const i = useEffectiveInsights(post);
+  const commentCount = usePostComments(post.id).length;
+  const totalReactions = Object.values(post.reactions).reduce((sum, n) => sum + n, 0);
 
   const stats = [
+    {
+      icon: Heart,
+      label: "Total reactions",
+      value: totalReactions.toLocaleString(),
+      hint: "Across all reaction types",
+    },
+    {
+      icon: MessageCircle,
+      label: "Comments",
+      value: commentCount.toLocaleString(),
+      hint: "Discussion on this post",
+    },
     {
       icon: Eye,
       label: "View count",
       value: i.viewCount.toLocaleString(),
-      hint: "Times this post was opened",
+      hint: i.viewCount > 0 ? `${i.uniqueViewers.toLocaleString()} unique viewers` : "Requires backend view tracking",
     },
     {
-      icon: Clock,
-      label: "Cumulative duration",
+      icon: i.cumulativeSeconds > 0 ? Clock : Users,
+      label: "Watch time",
       value: formatDuration(i.cumulativeSeconds),
-      hint: "Total active reading / watch time",
-    },
-    {
-      icon: Users,
-      label: "Unique viewers",
-      value: i.uniqueViewers.toLocaleString(),
-      hint: "Distinct people reached",
-    },
-    {
-      icon: Sparkles,
-      label: "Value-add ratio",
-      value: `${formatDuration(i.valueAdd)} / view`,
-      hint: "Total watch time ÷ total views",
+      hint: i.viewCount > 0 ? `${formatDuration(i.valueAdd)} / view` : "Active reading duration",
     },
   ];
 
@@ -60,6 +63,7 @@ export function InsightsDialog({
           </SheetTitle>
           <SheetDescription className="line-clamp-1">{post.title}</SheetDescription>
         </SheetHeader>
+
         <div className="grid grid-cols-2 gap-3 px-6 pb-4">
           {stats.map(({ icon: Icon, label, value, hint }) => (
             <div key={label} className="rounded-xl border border-border bg-muted/40 p-4">
@@ -71,10 +75,22 @@ export function InsightsDialog({
             </div>
           ))}
         </div>
-        <p className="px-6 pb-6 text-xs leading-4 text-muted-foreground">
-          Watch time only counts active sessions — the timer pauses after 60 seconds without
-          interaction or when the tab is hidden.
-        </p>
+
+        <div className="px-6 pb-6">
+          <p className="mb-2 text-xs font-medium text-muted-foreground">Reaction breakdown</p>
+          <div className="flex flex-wrap gap-2">
+            {REACTIONS.map(({ type, icon: Icon, color, label }) => (
+              <span
+                key={type}
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium tabular-nums"
+              >
+                <Icon className={`size-3.5 ${color}`} />
+                <span>{label}:</span>
+                <span className="font-semibold">{post.reactions[type]}</span>
+              </span>
+            ))}
+          </div>
+        </div>
       </SheetContent>
     </Sheet>
   );

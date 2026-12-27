@@ -6,7 +6,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2, X } from "lucide-react";
 import { CreatorAvatar } from "@/components/feed/CreatorAvatar";
 import { FollowButton } from "@/components/feed/FollowButton";
+import { CreatePostDialog } from "@/components/feed/CreatePostDialog";
 import { PostCard } from "@/components/feed/PostCard";
+import { RequestPostDialog } from "@/components/feed/RequestPostDialog";
 import { useGetFeedQuery } from "@/features/feed/feedApi";
 import { useAppSelector } from "@/hooks/redux";
 import type { FeedFilters } from "@/interfaces/feed.interface";
@@ -98,6 +100,14 @@ export function Newsfeed() {
 
   return (
     <div className="w-full space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-base font-semibold tracking-tight">Newsfeed</h1>
+        <div className="flex items-center gap-2">
+          <CreatePostDialog />
+          <RequestPostDialog />
+        </div>
+      </div>
+
       {creator && (
         <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4">
           <CreatorAvatar creator={creator} size={48} />

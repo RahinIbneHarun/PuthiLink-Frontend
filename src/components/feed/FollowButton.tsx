@@ -40,7 +40,7 @@ export function FollowButton({
       )}
     >
       {isFollowing ? <UserMinus className="size-3.5" /> : <Plus className="size-3.5" />}
-      {isFollowing ? "Unfollow" : "Follow"}
+      {isFollowing ? "Unattach" : "Attach"}
     </button>
   );
 }

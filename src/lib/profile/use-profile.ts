@@ -3,8 +3,9 @@
 import { useMemo } from "react";
 import { useGetPostsQuery } from "@/features/posts/postsApi";
 import { useGetMyProfileQuery } from "@/features/profile/profileApi";
-import type { FeedPost } from "@/interfaces/feed.interface";
+import type { FeedCreator, FeedPost } from "@/interfaces/feed.interface";
 import { postToFeedPost } from "@/lib/feed/adapters";
+import { useCurrentUserId } from "@/lib/feed/use-creators";
 
 const EMPTY_POSTS: FeedPost[] = [];
 
@@ -28,18 +29,30 @@ export function useMyProfile() {
 /** The signed-in user's posts, newest first. */
 export function useMyPosts() {
   const { profile, isError: profileError } = useMyProfile();
-  const { data, isLoading, isError } = useGetPostsQuery({ page: 1, limit: 50 }, { skip: !profile?.id });
+  const currentUserId = useCurrentUserId();
+  const userId = profile?.id || currentUserId;
+  const { data, isLoading, isError } = useGetPostsQuery({ page: 1, limit: 50 }, { skip: !userId });
+
   const posts = useMemo<FeedPost[]>(() => {
-    if (!data?.items || !profile?.id) return EMPTY_POSTS;
+    if (!data?.items || !userId) return EMPTY_POSTS;
+    const name = profile?.name || "You";
+    const author: FeedCreator = {
+      id: userId,
+      name,
+      handle: profile?.handle || name.toLowerCase().replace(/[^a-z0-9]+/g, "") || "you",
+      avatarUrl: profile?.avatarUrl || undefined,
+      headline: profile?.bio || profile?.field || "",
+      verified: false,
+    };
     return data.items
-      .filter((p) => p.userId === profile.id)
-      .map(postToFeedPost)
+      .filter((p) => p.userId === userId)
+      .map((p) => ({ ...postToFeedPost(p), author }))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  }, [data, profile]);
+  }, [data, profile, userId]);
 
   return {
     posts,
-    isLoading: (!profile && !profileError) || isLoading,
+    isLoading: (!userId && !profileError) || isLoading,
     isError: profileError || isError,
   };
 }

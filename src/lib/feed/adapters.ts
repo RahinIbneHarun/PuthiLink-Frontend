@@ -33,6 +33,19 @@ function mapReactionCounts(
   };
 }
 
+function extractInsights(raw: unknown) {
+  const obj = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const nested = (obj.insights && typeof obj.insights === "object" ? obj.insights : obj) as Record<
+    string,
+    unknown
+  >;
+  return {
+    viewCount: Number(nested.viewCount ?? nested.view_count ?? 0) || 0,
+    cumulativeSeconds: Number(nested.cumulativeSeconds ?? nested.cumulative_seconds ?? 0) || 0,
+    uniqueViewers: Number(nested.uniqueViewers ?? nested.unique_viewers ?? 0) || 0,
+  };
+}
+
 /** Adapt a `feedApi` FeedItem into the UI's `FeedPost` shape. */
 export function feedItemToFeedPost(item: FeedItem): FeedPost {
   const isPost = item.type === "POST";
@@ -63,7 +76,7 @@ export function feedItemToFeedPost(item: FeedItem): FeedPost {
       ? mapReactionCounts(item.reactionCounts)
       : { like: 0, love: 0, haha: 0, sad: 0, angry: 0 },
     versions: [{ version: 1, editedAt: item.createdAt, note: "Initial publish" }],
-    insights: { viewCount: 0, cumulativeSeconds: 0, uniqueViewers: 0 },
+    insights: extractInsights(item),
     attachments: isPost
       ? item.media.map((m) => ({
           id: m.id,
@@ -96,7 +109,7 @@ export function postToFeedPost(post: Post): FeedPost {
     coverAspect: "16:9",
     reactions: { like: 0, love: 0, haha: 0, sad: 0, angry: 0 },
     versions: [{ version: 1, editedAt: post.updatedAt || post.createdAt, note: "Initial publish" }],
-    insights: { viewCount: 0, cumulativeSeconds: 0, uniqueViewers: 0 },
+    insights: extractInsights(post),
     attachments: post.media?.map((m) => ({
       id: m.id,
       name: m.fileName || "attachment",

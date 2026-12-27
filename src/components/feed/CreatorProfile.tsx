@@ -5,18 +5,23 @@ import { FeedIcon } from "@/components/feed/FeedIcon";
 import { CreatorAvatar } from "@/components/feed/CreatorAvatar";
 import { FollowButton } from "@/components/feed/FollowButton";
 import { PostCard } from "@/components/feed/PostCard";
+import { useGetFeedQuery } from "@/features/feed/feedApi";
 import { useGetProfileQuery } from "@/features/profile/profileApi";
 import { useGetFollowStatusQuery } from "@/features/social/socialApi";
 import type { FeedCreator } from "@/interfaces/feed.interface";
+import { feedItemToFeedPost } from "@/lib/feed/adapters";
 import { useCurrentUserId } from "@/lib/feed/use-creators";
-import { useAllPosts } from "@/lib/feed/use-posts";
 
 /** A creator's public profile: header card plus their posts, newest first. */
 export function CreatorProfile({ id }: { id: string }) {
-  const { data: profile, isLoading, isError, refetch } = useGetProfileQuery(id);
-  const { data: followStatus } = useGetFollowStatusQuery(id);
+  const { data: profile, isLoading, isError, refetch } = useGetProfileQuery(id, {
+    refetchOnMountOrArgChange: true,
+  });
+  const { data: followStatus } = useGetFollowStatusQuery(id, {
+    refetchOnMountOrArgChange: true,
+  });
+  const { data: feedPage } = useGetFeedQuery({ page: 1, limit: 50 });
   const currentUserId = useCurrentUserId();
-  const allPosts = useAllPosts();
 
   if (isError) {
     return (
@@ -57,7 +62,8 @@ export function CreatorProfile({ id }: { id: string }) {
     verified: false,
   };
 
-  const posts = (allPosts ?? [])
+  const posts = (feedPage?.items ?? [])
+    .map(feedItemToFeedPost)
     .filter((p) => p.creatorId === creator.id)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
