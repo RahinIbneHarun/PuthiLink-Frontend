@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { BadgeCheck, Bookmark, Home, Radio } from "lucide-react";
 import { clearNewPosts } from "@/features/feed/feedUiSlice";
-import { useGetFollowingQuery } from "@/features/social/socialApi";
+import { useGetUserFollowingQuery } from "@/features/social/socialApi";
 import type { FeedCreator } from "@/interfaces/feed.interface";
 import { useAppDispatch, useAppSelector } from "@/hooks/redux";
 import { cn } from "@/lib/utils";
-import { useCreatorMap } from "@/lib/feed/use-creators";
+import { useCurrentUserId } from "@/lib/feed/use-creators";
 import { CreatorAvatar } from "./CreatorAvatar";
 
 /** Desktop-only (≥1024px) list of followed creators with live "[X] new posts" pills. */
@@ -17,14 +17,27 @@ export function FollowingSidebar() {
   const params = useSearchParams();
   const activeCreator = params.get("creator");
   const dispatch = useAppDispatch();
-  const { data: followingIds } = useGetFollowingQuery();
+  const currentUserId = useCurrentUserId();
+  const { data: followingPage } = useGetUserFollowingQuery(
+    { userId: currentUserId, page: 1, limit: 50 },
+    { skip: !currentUserId },
+  );
   const counts = useAppSelector((s) => s.feedUi.newPostCounts);
-  const creatorById = useCreatorMap();
   const savedCount = 0;
 
-  const creators = (followingIds ?? [])
-    .map((id) => creatorById.get(id))
-    .filter((c): c is FeedCreator => Boolean(c))
+  const creators: FeedCreator[] = (followingPage?.items ?? [])
+    .map(({ user }) => {
+      const name = `${user.firstName} ${user.lastName}`.trim() || "Unknown";
+      const handle = name.toLowerCase().replace(/[^a-z0-9]+/g, "") || user.id.slice(0, 8);
+      return {
+        id: user.id,
+        name,
+        handle,
+        avatarUrl: user.profile?.avatarUrl ?? undefined,
+        headline: user.profile?.bio ?? "",
+        verified: false,
+      };
+    })
     .sort((a, b) => (counts[b.id] ?? 0) - (counts[a.id] ?? 0));
 
   const open = (id: string) => {

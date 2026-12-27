@@ -4,7 +4,6 @@ import { Suspense } from "react";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import { Toaster } from "sonner";
-import { useFollowingStream } from "@/lib/feed/use-following-stream";
 import { FeedHeader } from "./header/FeedHeader";
 import { LeftSidebar } from "./LeftSidebar";
 import { RightSidebar } from "./RightSidebar";
@@ -14,7 +13,6 @@ const STANDALONE_ROUTES = ["/feed/saved"];
 
 /** Layout for every /feed route: sticky universal header, plus the side rails unless the page is standalone. */
 export function FeedShell({ children }: { children: React.ReactNode }) {
-  useFollowingStream();
   const { resolvedTheme } = useTheme();
   const pathname = usePathname();
   const standalone = STANDALONE_ROUTES.includes(pathname);
