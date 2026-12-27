@@ -21,7 +21,8 @@ export function FormSection() {
   const [register, { isLoading }] = useRegisterMutation();
   const [getMe] = useLazyGetMeQuery();
 
-  const [fullName, setFullName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -41,9 +42,12 @@ export function FormSection() {
     }
 
     try {
-      // Backend stores names as first_name / last_name (users table).
-      const [firstName = "", ...rest] = fullName.trim().split(/\s+/);
-      await register({ firstName, lastName: rest.join(" "), email, password }).unwrap();
+      await register({
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        email,
+        password,
+      }).unwrap();
     } catch {
       setFormError("Couldn't create the account. Please try again.");
       return;
@@ -68,21 +72,40 @@ export function FormSection() {
         </div>
 
         <form onSubmit={handleRegister} className="space-y-4 p-6 sm:p-8">
-          <div className="space-y-2">
-            <label htmlFor="signup-name" className="text-sm font-medium text-foreground">
-              Full name
-            </label>
-            <input
-              id="signup-name"
-              type="text"
-              name="fullName"
-              required
-              autoComplete="name"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              placeholder="Alex Morgan"
-              className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
-            />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <label htmlFor="signup-first-name" className="text-sm font-medium text-foreground">
+                First name
+              </label>
+              <input
+                id="signup-first-name"
+                type="text"
+                name="firstName"
+                required
+                autoComplete="given-name"
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
+                placeholder="Alex"
+                className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label htmlFor="signup-last-name" className="text-sm font-medium text-foreground">
+                Last name
+              </label>
+              <input
+                id="signup-last-name"
+                type="text"
+                name="lastName"
+                required
+                autoComplete="family-name"
+                value={lastName}
+                onChange={(e) => setLastName(e.target.value)}
+                placeholder="Morgan"
+                className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+              />
+            </div>
           </div>
 
           <div className="space-y-2">
