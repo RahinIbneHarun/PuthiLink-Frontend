@@ -28,7 +28,9 @@ export interface FeedAuthor {
 
 export interface FeedMedia {
   id: string;
+  postId?: string;
   fileUrl: string;
+  fileName: string;
   mediaType?: string;
   sortOrder?: number;
 }
