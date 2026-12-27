@@ -29,6 +29,8 @@ export interface PostInsights {
 export interface FeedPost {
   id: string;
   creatorId: string;
+  /** Author embedded by GET /feed so cards render without a separate creators lookup. */
+  author?: FeedCreator;
   category: ContentCategory;
   subject: string;
   chapter: string;

@@ -24,7 +24,7 @@ import { VersionBadge } from "./VersionBadge";
 
 export function PostCard({ post }: { post: FeedPost }) {
   const router = useRouter();
-  const creator = useCreator(post.creatorId);
+  const creator = useCreator(post.creatorId) ?? post.author;
   const currentUserId = useCurrentUserId();
   const [isSaved, setIsSaved] = useState(Boolean(post.savedAt));
   const [shareOpen, setShareOpen] = useState(false);

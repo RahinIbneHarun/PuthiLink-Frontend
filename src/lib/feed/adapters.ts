@@ -38,9 +38,19 @@ function mapReactionCounts(
 /** Adapt a `feedApi` FeedItem into the UI's `FeedPost` shape. */
 export function feedItemToFeedPost(item: FeedItem): FeedPost {
   const isPost = item.type === "POST";
+  const fullName = `${item.author.firstName} ${item.author.lastName}`.trim() || "Unknown";
+  const handle = fullName.toLowerCase().replace(/[^a-z0-9]+/g, "") || item.author.id.slice(0, 8);
   return {
     id: item.id,
     creatorId: item.author.id,
+    author: {
+      id: item.author.id,
+      name: fullName,
+      handle,
+      avatarUrl: item.author.avatarUrl ?? undefined,
+      headline: "",
+      verified: false,
+    },
     category: isPost && item.postType?.toLowerCase() === "non-academic" ? "non-academic" : "academic",
     subject: item.topic || "General",
     chapter: item.chapter ?? "",
