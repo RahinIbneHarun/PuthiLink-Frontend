@@ -7,20 +7,17 @@ const EXCERPT_LENGTH = 220;
 const toExcerpt = (text: string) =>
   text.length > EXCERPT_LENGTH ? `${text.slice(0, EXCERPT_LENGTH).trimEnd()}…` : text;
 
-/** Map UI ReactionType ↔ backend FeedReaction. */
+/** Map UI ReactionType ↔ backend FeedReaction (1-to-1). */
 export const UI_TO_API_REACTION: Record<ReactionType, FeedReaction> = {
-  gold: "love",
-  diamond: "wow",
-  clap: "like",
+  like: "like",
+  love: "love",
+  haha: "haha",
   sad: "sad",
+  angry: "angry",
 };
 
 export function apiToUiReaction(r: FeedReaction | null | undefined): ReactionType | null {
-  if (!r) return null;
-  if (r === "love") return "gold";
-  if (r === "wow") return "diamond";
-  if (r === "like" || r === "haha") return "clap";
-  if (r === "sad" || r === "angry") return "sad";
+  if (r === "like" || r === "love" || r === "haha" || r === "sad" || r === "angry") return r;
   return null;
 }
 
@@ -28,10 +25,11 @@ function mapReactionCounts(
   counts?: Partial<Record<FeedReaction, number>>,
 ): Record<ReactionType, number> {
   return {
-    gold: counts?.love ?? 0,
-    diamond: counts?.wow ?? 0,
-    clap: (counts?.like ?? 0) + (counts?.haha ?? 0),
-    sad: (counts?.sad ?? 0) + (counts?.angry ?? 0),
+    like: counts?.like ?? 0,
+    love: counts?.love ?? 0,
+    haha: counts?.haha ?? 0,
+    sad: counts?.sad ?? 0,
+    angry: counts?.angry ?? 0,
   };
 }
 
@@ -60,7 +58,9 @@ export function feedItemToFeedPost(item: FeedItem): FeedPost {
     body: item.content,
     coverUrl: isPost ? (item.thumbnailUrl ?? "") : "",
     coverAspect: "16:9",
-    reactions: isPost ? mapReactionCounts(item.reactionCounts) : { gold: 0, diamond: 0, clap: 0, sad: 0 },
+    reactions: isPost
+      ? mapReactionCounts(item.reactionCounts)
+      : { like: 0, love: 0, haha: 0, sad: 0, angry: 0 },
     versions: [{ version: 1, editedAt: item.createdAt, note: "Initial publish" }],
     insights: { viewCount: 0, cumulativeSeconds: 0, uniqueViewers: 0 },
     attachments: isPost
@@ -93,7 +93,7 @@ export function postToFeedPost(post: Post): FeedPost {
     body: post.content,
     coverUrl: post.thumbnailUrl ?? "",
     coverAspect: "16:9",
-    reactions: { gold: 0, diamond: 0, clap: 0, sad: 0 },
+    reactions: { like: 0, love: 0, haha: 0, sad: 0, angry: 0 },
     versions: [{ version: 1, editedAt: post.updatedAt || post.createdAt, note: "Initial publish" }],
     insights: { viewCount: 0, cumulativeSeconds: 0, uniqueViewers: 0 },
     attachments: post.media?.map((m) => ({

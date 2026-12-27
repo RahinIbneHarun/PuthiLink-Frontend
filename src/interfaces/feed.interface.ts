@@ -1,4 +1,4 @@
-export type ReactionType = "gold" | "diamond" | "clap" | "sad";
+export type ReactionType = "like" | "love" | "haha" | "sad" | "angry";
 
 export type ContentCategory = "academic" | "non-academic";
 

@@ -5,17 +5,18 @@ import { FeedIcon } from "@/components/feed/FeedIcon";
 import { CreatorAvatar } from "@/components/feed/CreatorAvatar";
 import { FollowButton } from "@/components/feed/FollowButton";
 import { PostCard } from "@/components/feed/PostCard";
-import { useGetCreatorsQuery } from "@/features/social/socialApi";
-import { useCreator } from "@/lib/feed/use-creators";
+import { useGetProfileQuery } from "@/features/profile/profileApi";
+import type { FeedCreator } from "@/interfaces/feed.interface";
+import { useCurrentUserId } from "@/lib/feed/use-creators";
 import { useAllPosts } from "@/lib/feed/use-posts";
 
 /** A creator's public profile: header card plus their posts, newest first. */
 export function CreatorProfile({ id }: { id: string }) {
-  const { isLoading: creatorsLoading, isError: creatorsError, refetch } = useGetCreatorsQuery();
-  const creator = useCreator(id);
+  const { data: profile, isLoading, isError, refetch } = useGetProfileQuery(id);
+  const currentUserId = useCurrentUserId();
   const allPosts = useAllPosts();
 
-  if (creatorsError) {
+  if (isError) {
     return (
       <div className="mx-auto max-w-2xl rounded-2xl border border-dashed border-border p-12 text-center">
         <h1 className="font-semibold">Couldn&apos;t load this profile</h1>
@@ -31,8 +32,8 @@ export function CreatorProfile({ id }: { id: string }) {
     );
   }
 
-  if (!creator) {
-    if (creatorsLoading) {
+  if (!profile) {
+    if (isLoading) {
       return <div className="mx-auto h-64 max-w-2xl animate-pulse rounded-2xl bg-muted/40" aria-busy="true" />;
     }
     return (
@@ -44,6 +45,15 @@ export function CreatorProfile({ id }: { id: string }) {
       </div>
     );
   }
+
+  const creator: FeedCreator = {
+    id: profile.id || id,
+    name: profile.name || "Creator",
+    handle: profile.handle || (profile.name || "creator").toLowerCase().replace(/[^a-z0-9]+/g, ""),
+    avatarUrl: profile.avatarUrl || undefined,
+    headline: profile.bio || profile.field || "",
+    verified: false,
+  };
 
   const posts = (allPosts ?? [])
     .filter((p) => p.creatorId === creator.id)
@@ -59,12 +69,14 @@ export function CreatorProfile({ id }: { id: string }) {
             {creator.verified && <FeedIcon name="approved" className="size-5" label="Verified" />}
           </h1>
           <p className="text-sm text-muted-foreground">@{creator.handle}</p>
-          <p className="mt-2 text-sm">{creator.headline}</p>
+          {creator.headline && <p className="mt-2 text-sm">{creator.headline}</p>}
         </div>
         <p className="text-xs text-muted-foreground">
           {posts.length} post{posts.length === 1 ? "" : "s"}
         </p>
-        <FollowButton creatorId={creator.id} className="h-9 px-5 text-sm" />
+        {creator.id !== currentUserId && (
+          <FollowButton creatorId={creator.id} className="h-9 px-5 text-sm" />
+        )}
       </section>
 
       {posts.length === 0 ? (
@@ -72,7 +84,7 @@ export function CreatorProfile({ id }: { id: string }) {
           {creator.name} hasn&apos;t posted anything yet.
         </p>
       ) : (
-        posts.map((p) => <PostCard key={p.id} post={p} />)
+        posts.map((p) => <PostCard key={p.id} post={{ ...p, author: p.author ?? creator }} />)
       )}
     </div>
   );

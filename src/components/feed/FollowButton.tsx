@@ -2,7 +2,8 @@
 
 import { Check, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useGetFollowingQuery, useToggleFollowMutation } from "@/features/social/socialApi";
+import { useGetUserFollowingQuery, useToggleFollowMutation } from "@/features/social/socialApi";
+import { useCurrentUserId } from "@/lib/feed/use-creators";
 
 export function FollowButton({
   creatorId,
@@ -11,18 +12,25 @@ export function FollowButton({
   creatorId: string;
   className?: string;
 }) {
-  const { data: following } = useGetFollowingQuery();
-  const [toggleFollow] = useToggleFollowMutation();
-  const isFollowing = Boolean(following?.includes(creatorId));
+  const currentUserId = useCurrentUserId();
+  const { data: followingPage } = useGetUserFollowingQuery(
+    { userId: currentUserId, page: 1, limit: 50 },
+    { skip: !currentUserId },
+  );
+  const [toggleFollow, { isLoading }] = useToggleFollowMutation();
+
+  const isFollowing = Boolean(
+    followingPage?.items.some((row) => row.user.id === creatorId),
+  );
 
   return (
     <button
       type="button"
-      // Optimistic: the mutation flips the list immediately and rolls back on failure.
+      disabled={isLoading}
       onClick={() => toggleFollow({ id: creatorId, following: isFollowing })}
       aria-pressed={isFollowing}
       className={cn(
-        "inline-flex h-7 items-center gap-1 rounded-full px-3 text-xs font-semibold transition-colors",
+        "group inline-flex h-7 items-center gap-1 rounded-full px-3 text-xs font-semibold transition-colors disabled:opacity-60",
         isFollowing
           ? "border border-border bg-transparent text-muted-foreground hover:border-destructive/40 hover:text-destructive"
           : "bg-primary text-primary-foreground hover:bg-primary/85",
@@ -30,7 +38,14 @@ export function FollowButton({
       )}
     >
       {isFollowing ? <Check className="size-3.5" /> : <Plus className="size-3.5" />}
-      {isFollowing ? "Following" : "Follow"}
+      {isFollowing ? (
+        <>
+          <span className="group-hover:hidden">Following</span>
+          <span className="hidden group-hover:inline">Unfollow</span>
+        </>
+      ) : (
+        "Follow"
+      )}
     </button>
   );
 }

@@ -1,35 +1,42 @@
 "use client";
 
+import type { ComponentType } from "react";
 import { motion } from "framer-motion";
+import { Angry, Frown, Heart, Laugh, ThumbsUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSetReactionMutation } from "@/features/posts/postsApi";
 import { UI_TO_API_REACTION } from "@/lib/feed/adapters";
 import { useReactionCounts } from "@/lib/feed/use-posts";
 import type { FeedPost, ReactionType } from "@/interfaces/feed.interface";
 import { AnimatedCount } from "./AnimatedCount";
-import { FeedIcon, type FeedIconName } from "./FeedIcon";
 
-export const REACTIONS: { type: ReactionType; icon: FeedIconName; label: string }[] = [
-  { type: "gold", icon: "excellence", label: "Gold" },
-  { type: "diamond", icon: "luxury", label: "Diamond" },
-  { type: "clap", icon: "clap", label: "Clap" },
-  { type: "sad", icon: "face", label: "Sad" },
+export const REACTIONS: {
+  type: ReactionType;
+  icon: ComponentType<{ className?: string }>;
+  color: string;
+  label: string;
+}[] = [
+  { type: "like", icon: ThumbsUp, color: "text-sky-500", label: "Like" },
+  { type: "love", icon: Heart, color: "text-rose-500", label: "Love" },
+  { type: "haha", icon: Laugh, color: "text-amber-500", label: "Haha" },
+  { type: "sad", icon: Frown, color: "text-indigo-500", label: "Sad" },
+  { type: "angry", icon: Angry, color: "text-red-500", label: "Angry" },
 ];
 
 export function ReactionBar({ post }: { post: FeedPost }) {
   const { counts, mine } = useReactionCounts(post);
-  const [setReaction] = useSetReactionMutation();
+  const [setReaction, { isLoading }] = useSetReactionMutation();
 
   return (
     <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Reactions">
-      {REACTIONS.map(({ type, icon, label }) => {
+      {REACTIONS.map(({ type, icon: Icon, color, label }) => {
         const active = mine === type;
         return (
           <motion.button
             key={type}
             type="button"
+            disabled={isLoading}
             whileTap={{ scale: 0.9 }}
-            // Clicking the active reaction removes it (DELETE /posts/:id/react).
             onClick={() =>
               setReaction({
                 postId: post.id,
@@ -40,7 +47,7 @@ export function ReactionBar({ post }: { post: FeedPost }) {
             title={active ? `Remove ${label}` : label}
             aria-label={`${label}, ${counts[type]}`}
             className={cn(
-              "inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors",
+              "inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors disabled:opacity-60",
               active
                 ? "border-foreground/30 bg-foreground/10 text-foreground"
                 : "border-border text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -50,9 +57,9 @@ export function ReactionBar({ post }: { post: FeedPost }) {
               aria-hidden
               animate={active ? { scale: [1, 1.35, 1] } : { scale: 1 }}
               transition={{ duration: 0.3 }}
-              className="flex leading-none"
+              className={cn("flex leading-none", active && color)}
             >
-              <FeedIcon name={icon} className="size-[18px]" />
+              <Icon className="size-4" />
             </motion.span>
             <AnimatedCount value={counts[type]} />
           </motion.button>
