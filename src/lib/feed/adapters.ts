@@ -48,6 +48,7 @@ export function feedItemToFeedPost(item: FeedItem): FeedPost {
       avatarUrl: item.author.avatarUrl ?? undefined,
       headline: "",
       verified: false,
+      isFollowing: item.author.isFollowing,
     },
     category: isPost && item.postType?.toLowerCase() === "non-academic" ? "non-academic" : "academic",
     subject: item.topic || "General",

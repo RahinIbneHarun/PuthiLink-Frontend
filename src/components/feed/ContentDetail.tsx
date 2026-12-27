@@ -13,10 +13,11 @@ import { ReactionBar } from "@/components/feed/ReactionBar";
 import { ShareDialog, sharePost } from "@/components/feed/ShareDialog";
 import { VersionBadge } from "@/components/feed/VersionBadge";
 import { useGetPostQuery } from "@/features/posts/postsApi";
-import { useGetCreatorsQuery } from "@/features/social/socialApi";
+import { useGetProfileQuery } from "@/features/profile/profileApi";
+import type { FeedCreator } from "@/interfaces/feed.interface";
 import { postToFeedPost } from "@/lib/feed/adapters";
 import { filtersToQuery, formatDuration } from "@/lib/feed/utils";
-import { useCreator, useCurrentUserId } from "@/lib/feed/use-creators";
+import { useCurrentUserId } from "@/lib/feed/use-creators";
 import { useWatchTimer } from "@/lib/feed/use-watch-timer";
 import { cn } from "@/lib/utils";
 import { PostAttachments } from "@/components/profile/PostAttachments";
@@ -25,8 +26,9 @@ import { PostAttachments } from "@/components/profile/PostAttachments";
 export function ContentDetail({ id }: { id: string }) {
   const { data: rawPost, isLoading: postLoading, isError: postError, refetch } = useGetPostQuery(id);
   const post = rawPost ? postToFeedPost(rawPost) : undefined;
-  const { isLoading: creatorsLoading } = useGetCreatorsQuery();
-  const creator = useCreator(post?.creatorId);
+  const { data: authorProfile } = useGetProfileQuery(post?.creatorId ?? "", {
+    skip: !post?.creatorId,
+  });
   const currentUserId = useCurrentUserId();
   const isMine = post?.creatorId === currentUserId;
   const { activeSeconds, paused } = useWatchTimer(post?.id);
@@ -50,9 +52,8 @@ export function ContentDetail({ id }: { id: string }) {
     );
   }
 
-  if (!post || !creator) {
-    // Wait for both the post and creators list before saying "not found".
-    if (postLoading || creatorsLoading) {
+  if (!post) {
+    if (postLoading) {
       return <div className="mx-auto h-64 max-w-2xl animate-pulse rounded-2xl bg-muted/40" aria-busy="true" />;
     }
     return (
@@ -65,6 +66,17 @@ export function ContentDetail({ id }: { id: string }) {
       </div>
     );
   }
+
+  const creator: FeedCreator = {
+    id: authorProfile?.id || post.creatorId,
+    name: authorProfile?.name || "Creator",
+    handle:
+      authorProfile?.handle ||
+      (authorProfile?.name || "creator").toLowerCase().replace(/[^a-z0-9]+/g, ""),
+    avatarUrl: authorProfile?.avatarUrl || undefined,
+    headline: authorProfile?.bio || authorProfile?.field || "",
+    verified: false,
+  };
 
   return (
     <article className="mx-auto max-w-3xl space-y-6">

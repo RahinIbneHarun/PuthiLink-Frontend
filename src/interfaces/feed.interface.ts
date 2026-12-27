@@ -11,6 +11,7 @@ export interface FeedCreator {
   avatarUrl?: string;
   headline: string;
   verified: boolean;
+  isFollowing?: boolean;
   birthday?: string; // MM-DD
 }
 
@@ -65,6 +66,7 @@ export interface FeedNotification {
   id: string;
   kind: NotificationKind;
   actorId?: string;
+  actorName?: string;
   postId?: string;
   message: string;
   createdAt: string;

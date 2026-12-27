@@ -79,6 +79,21 @@ export const authApi = baseApi.injectEndpoints({
         url: ROUTES.me,
         method: "GET",
       }),
+      transformResponse: (raw: unknown): AuthUser => {
+        const obj = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+        const inner = (
+          obj.data && typeof obj.data === "object"
+            ? obj.data
+            : obj.user && typeof obj.user === "object"
+              ? obj.user
+              : obj
+        ) as Record<string, unknown>;
+        return {
+          id: String(inner.id ?? inner.userId ?? inner.sub ?? ""),
+          email: String(inner.email ?? ""),
+          role: String(inner.role ?? ""),
+        };
+      },
     }),
 
     refresh: builder.mutation<{ accessToken?: string }, void>({

@@ -181,6 +181,7 @@ export const feedApi = baseApi.injectEndpoints({
         method: "GET",
       }),
       transformResponse: (raw: ListResponse<RecentFollowing>) => raw.data,
+      providesTags: ["Follow"],
     }),
   }),
 });

@@ -72,7 +72,13 @@ export function PostCard({ post }: { post: FeedPost }) {
             @{creator.handle} · <time suppressHydrationWarning dateTime={post.createdAt}>{relativeTime(post.createdAt)}</time>
           </p>
         </div>
-        {creator.id !== currentUserId && <FollowButton creatorId={creator.id} className="mt-1 shrink-0" />}
+        {creator.id !== currentUserId && (
+          <FollowButton
+            creatorId={creator.id}
+            initialFollowing={creator.isFollowing}
+            className="mt-1 shrink-0"
+          />
+        )}
         <PostMenu post={post} />
       </header>
 

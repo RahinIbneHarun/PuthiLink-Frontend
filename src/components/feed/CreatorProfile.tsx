@@ -6,6 +6,7 @@ import { CreatorAvatar } from "@/components/feed/CreatorAvatar";
 import { FollowButton } from "@/components/feed/FollowButton";
 import { PostCard } from "@/components/feed/PostCard";
 import { useGetProfileQuery } from "@/features/profile/profileApi";
+import { useGetFollowStatusQuery } from "@/features/social/socialApi";
 import type { FeedCreator } from "@/interfaces/feed.interface";
 import { useCurrentUserId } from "@/lib/feed/use-creators";
 import { useAllPosts } from "@/lib/feed/use-posts";
@@ -13,6 +14,7 @@ import { useAllPosts } from "@/lib/feed/use-posts";
 /** A creator's public profile: header card plus their posts, newest first. */
 export function CreatorProfile({ id }: { id: string }) {
   const { data: profile, isLoading, isError, refetch } = useGetProfileQuery(id);
+  const { data: followStatus } = useGetFollowStatusQuery(id);
   const currentUserId = useCurrentUserId();
   const allPosts = useAllPosts();
 
@@ -74,8 +76,12 @@ export function CreatorProfile({ id }: { id: string }) {
         <p className="text-xs text-muted-foreground">
           {posts.length} post{posts.length === 1 ? "" : "s"}
         </p>
-        {creator.id !== currentUserId && (
-          <FollowButton creatorId={creator.id} className="h-9 px-5 text-sm" />
+        {!followStatus?.isOwner && creator.id !== currentUserId && (
+          <FollowButton
+            creatorId={creator.id}
+            initialFollowing={followStatus?.isFollowing}
+            className="h-9 px-5 text-sm"
+          />
         )}
       </section>
 

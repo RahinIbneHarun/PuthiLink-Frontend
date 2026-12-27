@@ -7,6 +7,7 @@ import { FeedIcon } from "../FeedIcon";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   useGetNotificationsQuery,
+  useGetUnreadNotificationCountQuery,
   useMarkAllNotificationsReadMutation,
   useMarkNotificationReadMutation,
 } from "@/features/social/socialApi";
@@ -29,19 +30,28 @@ export function NotificationsMenu() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<NotificationKind | "all">("all");
-  const { data: notifications = [] } = useGetNotificationsQuery();
+  const { data: notifications = [], refetch } = useGetNotificationsQuery();
+  const { data: unreadCount } = useGetUnreadNotificationCountQuery(undefined, {
+    pollingInterval: 30000,
+  });
   const [markNotificationRead] = useMarkNotificationReadMutation();
   const [markAllNotificationsRead] = useMarkAllNotificationsReadMutation();
   const creatorById = useCreatorMap();
 
-  const unread = notifications.filter((n) => !n.read).length;
+  const unread = unreadCount ?? notifications.filter((n) => !n.read).length;
   const visible = useMemo(
     () => (tab === "all" ? notifications : notifications.filter((n) => n.kind === tab)),
     [notifications, tab],
   );
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) refetch();
+      }}
+    >
       <PopoverTrigger asChild>
         <HeaderIconButton
           label={unread ? `Notifications, ${unread} unread` : "Notifications"}
@@ -109,7 +119,9 @@ export function NotificationsMenu() {
                     </span>
                   )}
                   <span className="min-w-0 flex-1 text-sm leading-5">
-                    {actor && <span className="font-semibold">{actor.name} </span>}
+                    {(actor?.name || n.actorName) && (
+                      <span className="font-semibold">{actor?.name ?? n.actorName} </span>
+                    )}
                     <span className="text-foreground/85">{n.message}</span>
                     <span suppressHydrationWarning className="mt-0.5 block text-xs text-muted-foreground">
                       {relativeTime(n.createdAt)}

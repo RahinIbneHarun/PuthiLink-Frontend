@@ -130,6 +130,54 @@ function mapPaginated<T>(raw: { data?: T[]; pagination?: Pagination }): Paginate
   };
 }
 
+interface RawNotification {
+  id?: string;
+  type?: "FOLLOW" | "POST_REACTION" | "POST_COMMENT" | "COMMENT_REPLY" | string;
+  kind?: FeedNotification["kind"];
+  postId?: string | null;
+  actorId?: string;
+  actor?: { id?: string; firstName?: string; lastName?: string; avatarUrl?: string | null };
+  message?: string;
+  isRead?: boolean;
+  read?: boolean;
+  createdAt?: string;
+}
+
+function mapNotification(raw: RawNotification): FeedNotification {
+  const type = raw.type ?? "";
+  let kind: FeedNotification["kind"] = raw.kind ?? "system";
+  let fallbackMsg = "";
+
+  if (type === "FOLLOW") {
+    kind = "new-content";
+    fallbackMsg = "started following you";
+  } else if (type === "POST_REACTION") {
+    kind = "reaction";
+    fallbackMsg = "reacted to your post";
+  } else if (type === "POST_COMMENT") {
+    kind = "reply";
+    fallbackMsg = "commented on your post";
+  } else if (type === "COMMENT_REPLY") {
+    kind = "reply";
+    fallbackMsg = "replied to your comment";
+  }
+
+  const actorName = raw.actor
+    ? [raw.actor.firstName, raw.actor.lastName].filter(Boolean).join(" ") || undefined
+    : undefined;
+
+  return {
+    id: String(raw.id ?? ""),
+    kind,
+    actorId: raw.actorId ?? raw.actor?.id,
+    actorName,
+    postId: raw.postId ?? undefined,
+    message: raw.message || fallbackMsg || "sent a notification",
+    createdAt: raw.createdAt ?? "",
+    read: Boolean(raw.read ?? raw.isRead),
+  };
+}
+
 // Defines social operations: friends, follows/people, comments/replies, notifications, creators, verification
 export const socialApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
@@ -193,7 +241,7 @@ export const socialApi = baseApi.injectEndpoints({
           patch.undo();
         }
       },
-      invalidatesTags: ["Follow", "Post"],
+      invalidatesTags: ["Follow"],
     }),
 
     /** GET /follows/:userId/status */
@@ -337,8 +385,8 @@ export const socialApi = baseApi.injectEndpoints({
           ...(args?.filter ? { filter: args.filter } : {}),
         },
       }),
-      transformResponse: (raw: FeedNotification[] | { data?: FeedNotification[] }) =>
-        Array.isArray(raw) ? raw : (raw?.data ?? []),
+      transformResponse: (raw: RawNotification[] | { data?: RawNotification[] }) =>
+        (Array.isArray(raw) ? raw : (raw?.data ?? [])).map(mapNotification),
       providesTags: ["Notification"],
     }),
 
