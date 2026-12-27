@@ -26,7 +26,9 @@ export function FeedShell({ children }: { children: React.ReactNode }) {
         <main className="w-full px-4 py-6 sm:px-6 lg:px-8">{children}</main>
       ) : (
         <div className="w-full px-4 sm:px-6 lg:flex lg:items-start lg:gap-6 lg:px-8">
-          <LeftSidebar />
+          <Suspense fallback={<aside className="hidden w-64 shrink-0 lg:block" />}>
+            <LeftSidebar />
+          </Suspense>
           <main className="min-w-0 flex-1 py-6">{children}</main>
           <RightSidebar />
         </div>
