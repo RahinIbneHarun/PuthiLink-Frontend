@@ -2,14 +2,18 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Send, Trash2 } from "lucide-react";
+import { CornerDownRight, Loader2, Send, Trash2 } from "lucide-react";
 import { Sheet,
   SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { useAddCommentMutation, useDeleteCommentMutation } from "@/features/social/socialApi";
+import {
+  useAddCommentMutation,
+  useDeleteCommentMutation,
+  useGetCommentRepliesQuery,
+} from "@/features/social/socialApi";
 import type { FeedComment } from "@/interfaces/feed.interface";
 import { relativeTime } from "@/lib/feed/utils";
 import { useCreator, useCurrentUserId } from "@/lib/feed/use-creators";
@@ -36,7 +40,8 @@ export function CommentsSection({
   previewCount?: number;
   autoFocus?: boolean;
 }) {
-  const comments = usePostComments(postId);
+  const allComments = usePostComments(postId);
+  const comments = allComments.filter((c) => !c.parentCommentId);
   const [dialogOpen, setDialogOpen] = useState(false);
   const preview = comments.slice(-previewCount);
   const hidden = comments.length - preview.length;
@@ -100,21 +105,48 @@ function CommentThread({ comments }: { comments: FeedComment[] }) {
   );
 }
 
-function CommentForm({ postId, autoFocus }: { postId: string; autoFocus?: boolean }) {
-  const [addComment] = useAddCommentMutation();
+function CommentForm({
+  postId,
+  parentCommentId,
+  autoFocus,
+  placeholder = "Write a comment…",
+  compact,
+  onSubmitted,
+}: {
+  postId: string;
+  parentCommentId?: string;
+  autoFocus?: boolean;
+  placeholder?: string;
+  compact?: boolean;
+  onSubmitted?: () => void;
+}) {
+  const [addComment, { isLoading }] = useAddCommentMutation();
   const [text, setText] = useState("");
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = text.trim();
-    if (!trimmed) return;
-    addComment({ postId, text: trimmed });
-    setText("");
+    if (!trimmed || isLoading) return;
+    try {
+      await addComment({
+        postId,
+        text: trimmed,
+        ...(parentCommentId ? { parentCommentId } : {}),
+      }).unwrap();
+      setText("");
+      onSubmitted?.();
+    } catch {
+      // keep text so the user can retry
+    }
   };
 
   return (
     <form onSubmit={submit} className="flex items-end gap-2">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+      <span
+        className={`flex shrink-0 items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground ${
+          compact ? "size-6 text-[10px]" : "size-8 text-xs"
+        }`}
+      >
         Y
       </span>
       <textarea
@@ -124,31 +156,112 @@ function CommentForm({ postId, autoFocus }: { postId: string; autoFocus?: boolea
           // Enter posts, Shift+Enter adds a new line.
           if (e.key === "Enter" && !e.shiftKey) {
             e.preventDefault();
-            submit(e);
+            void submit(e);
           }
         }}
         autoFocus={autoFocus}
         rows={1}
         maxLength={MAX_LENGTH}
-        placeholder="Write a comment…"
-        aria-label="Write a comment"
-        className="max-h-32 min-h-9 flex-1 resize-none rounded-2xl border border-border bg-muted/50 px-4 py-2 text-sm outline-none placeholder:text-muted-foreground focus:bg-background focus:ring-2 focus:ring-ring/30"
+        placeholder={placeholder}
+        aria-label={placeholder}
+        className={`max-h-32 flex-1 resize-none rounded-2xl border border-border bg-muted/50 px-4 text-sm outline-none placeholder:text-muted-foreground focus:bg-background focus:ring-2 focus:ring-ring/30 ${
+          compact ? "min-h-8 py-1.5" : "min-h-9 py-2"
+        }`}
       />
       <button
         type="submit"
-        disabled={!text.trim()}
-        aria-label="Post comment"
-        className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-opacity disabled:opacity-40"
+        disabled={!text.trim() || isLoading}
+        aria-label={parentCommentId ? "Post reply" : "Post comment"}
+        className={`inline-flex shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-opacity disabled:opacity-40 ${
+          compact ? "size-8" : "size-9"
+        }`}
       >
-        <Send className="size-4" />
+        {isLoading ? <Loader2 className="size-3.5 animate-spin" /> : <Send className="size-4" />}
       </button>
     </form>
   );
 }
 
-function CommentItem({ comment }: { comment: FeedComment }) {
+function RepliesList({
+  commentId,
+  onReplyCountChange,
+}: {
+  commentId: string;
+  onReplyCountChange?: (total: number) => void;
+}) {
+  const [limit, setLimit] = useState(10);
+  const { data, isLoading, isFetching, isError, refetch } = useGetCommentRepliesQuery({
+    commentId,
+    page: 1,
+    limit,
+  });
+
+  useEffect(() => {
+    if (data && onReplyCountChange) {
+      onReplyCountChange(data.pagination.total);
+    }
+  }, [data, onReplyCountChange]);
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center gap-2 py-1.5 text-xs text-muted-foreground">
+        <Loader2 className="size-3.5 animate-spin" /> Loading replies…
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="flex items-center gap-2 py-1 text-xs text-muted-foreground">
+        <span>Couldn&apos;t load replies.</span>
+        <button type="button" onClick={() => refetch()} className="font-medium text-foreground hover:underline">
+          Retry
+        </button>
+      </div>
+    );
+  }
+
+  const items = data?.items ?? [];
+  const hasMore = Boolean(data?.nextPage);
+
+  if (items.length === 0) return null;
+
+  return (
+    <div className="space-y-2.5">
+      <ul className="space-y-2.5">
+        {items.map((reply) => (
+          <CommentItem key={reply.id} comment={reply} isReply parentCommentId={commentId} />
+        ))}
+      </ul>
+      {hasMore && (
+        <button
+          type="button"
+          onClick={() => setLimit((l) => l + 10)}
+          disabled={isFetching}
+          className="inline-flex items-center gap-1.5 pl-8 text-xs font-semibold text-muted-foreground hover:text-foreground hover:underline disabled:opacity-60"
+        >
+          {isFetching && <Loader2 className="size-3 animate-spin" />}
+          Load more replies
+        </button>
+      )}
+    </div>
+  );
+}
+
+function CommentItem({
+  comment,
+  isReply,
+  parentCommentId,
+}: {
+  comment: FeedComment;
+  isReply?: boolean;
+  parentCommentId?: string;
+}) {
   const [deleteComment] = useDeleteCommentMutation();
   const [expanded, setExpanded] = useState(false);
+  const [replyOpen, setReplyOpen] = useState(false);
+  const [repliesOpen, setRepliesOpen] = useState(false);
+  const [knownReplyCount, setKnownReplyCount] = useState<number | undefined>(comment.replyCount);
   const author = useCreator(comment.authorId);
   const currentUserId = useCurrentUserId();
   // Backend comments always carry a user_id, so ownership is a comparison;
@@ -156,15 +269,21 @@ function CommentItem({ comment }: { comment: FeedComment }) {
   const isMine = !comment.authorId || comment.authorId === currentUserId;
   const isLong = comment.text.length > CLAMP_CHARS;
   const text = isLong && !expanded ? `${comment.text.slice(0, CLAMP_CHARS).trimEnd()}…` : comment.text;
+  const avatarSize = isReply ? 24 : 32;
+  const replyCount = knownReplyCount ?? comment.replyCount ?? 0;
 
   return (
     <li className="flex items-start gap-2">
       {author ? (
         <Link href={`/feed/creator/${author.id}`} className="shrink-0">
-          <CreatorAvatar creator={author} size={32} />
+          <CreatorAvatar creator={author} size={avatarSize} />
         </Link>
       ) : (
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+        <span
+          className={`flex shrink-0 items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground ${
+            isReply ? "size-6 text-[10px]" : "size-8 text-xs"
+          }`}
+        >
           Y
         </span>
       )}
@@ -194,16 +313,69 @@ function CommentItem({ comment }: { comment: FeedComment }) {
           <time suppressHydrationWarning dateTime={comment.createdAt}>
             {relativeTime(comment.createdAt)}
           </time>
+          {!isReply && (
+            <button
+              type="button"
+              onClick={() => setReplyOpen((v) => !v)}
+              className="font-semibold hover:text-foreground hover:underline"
+            >
+              Reply
+            </button>
+          )}
           {isMine && (
             <button
               type="button"
-              onClick={() => deleteComment({ postId: comment.postId, commentId: comment.id })}
+              onClick={() =>
+                deleteComment({
+                  postId: comment.postId,
+                  commentId: comment.id,
+                  ...(parentCommentId ? { parentCommentId } : {}),
+                })
+              }
               className="inline-flex items-center gap-1 hover:text-destructive"
             >
               <Trash2 className="size-3" /> Delete
             </button>
           )}
         </div>
+
+        {!isReply && (replyCount > 0 || repliesOpen || replyOpen) && (
+          <div className="mt-2 space-y-2 border-l border-border/70 pl-3">
+            {replyCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setRepliesOpen((v) => !v)}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground hover:underline"
+              >
+                <CornerDownRight className="size-3" />
+                {repliesOpen
+                  ? "Hide replies"
+                  : `View ${replyCount} ${replyCount === 1 ? "reply" : "replies"}`}
+              </button>
+            )}
+
+            {repliesOpen && (
+              <RepliesList
+                commentId={comment.id}
+                onReplyCountChange={setKnownReplyCount}
+              />
+            )}
+
+            {replyOpen && (
+              <CommentForm
+                postId={comment.postId}
+                parentCommentId={comment.id}
+                autoFocus
+                compact
+                placeholder={`Reply to ${comment.authorName || "comment"}…`}
+                onSubmitted={() => {
+                  setReplyOpen(false);
+                  setRepliesOpen(true);
+                }}
+              />
+            )}
+          </div>
+        )}
       </div>
     </li>
   );

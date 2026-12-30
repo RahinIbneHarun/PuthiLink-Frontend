@@ -58,7 +58,7 @@ export function FollowingSidebar() {
       </nav>
 
       <div className="mb-2 mt-6 flex items-center justify-between px-2">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Following</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Attached</p>
         <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400" title="Live updates">
           <Radio className="size-3" /> Live
         </span>
@@ -66,7 +66,7 @@ export function FollowingSidebar() {
 
       {creators.length === 0 ? (
         <p className="px-2 text-sm text-muted-foreground">
-          Follow creators from the feed to see their new uploads here.
+          Attach creators from the feed to see their new uploads here.
         </p>
       ) : (
         <ul className="space-y-0.5">

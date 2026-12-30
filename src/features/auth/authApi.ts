@@ -44,10 +44,20 @@ export interface AuthUser {
 }
 
 /** Keeps the body-issued access token in memory (no-op under cookie auth). */
-async function captureToken(queryFulfilled: Promise<{ data: LoginResponse | { accessToken?: string } }>) {
+async function captureToken(
+  queryFulfilled: Promise<{
+    data: LoginResponse | { accessToken?: string; token?: string; data?: { accessToken?: string; token?: string } };
+  }>,
+) {
   try {
     const { data } = await queryFulfilled;
-    setAccessToken(data?.accessToken);
+    const obj = (data && typeof data === "object" ? data : {}) as {
+      accessToken?: string;
+      token?: string;
+      data?: { accessToken?: string; token?: string };
+    };
+    const token = obj.accessToken ?? obj.token ?? obj.data?.accessToken ?? obj.data?.token;
+    if (token) setAccessToken(token);
   } catch {
     /* failed auth leaves any previous token untouched */
   }

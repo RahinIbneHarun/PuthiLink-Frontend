@@ -26,7 +26,7 @@ export function SettingsView() {
         <Row title="Appearance" description="Switch between light and dark mode.">
           <ThemeToggle />
         </Row>
-        <Row title="Birthday reminders" description="Get reminded about birthdays of friends and creators you follow.">
+        <Row title="Birthday reminders" description="Get reminded about birthdays of friends and creators you attach.">
           <Switch
             checked={birthdayReminders}
             onChange={(v) => dispatch(setBirthdayReminders(v))}

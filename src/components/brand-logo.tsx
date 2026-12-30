@@ -1,5 +1,3 @@
-import Image from "next/image";
-
 type BrandLogoProps = {
   className?: string;
 };
@@ -7,15 +5,11 @@ type BrandLogoProps = {
 export function BrandLogo({ className = "h-10 w-10" }: BrandLogoProps) {
   return (
     <span
-      className={`relative inline-flex shrink-0 overflow-hidden rounded-lg bg-white ${className}`}
+      role="img"
+      aria-label="ProdTrix logo"
+      className={`inline-flex shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-bold leading-none text-primary-foreground select-none ${className}`}
     >
-      <Image
-        src="/images/prodtrix-logo.jpeg"
-        alt="ProdTrix logo"
-        fill
-        sizes="48px"
-        className="object-cover scale-[1.4]"
-      />
+      P
     </span>
   );
 }

@@ -10,6 +10,7 @@ import { activeFilterCount, filtersFromParams, filtersToQuery } from "@/lib/feed
 import { cn } from "@/lib/utils";
 import { FilterDrawer } from "./FilterDrawer";
 import { FriendsLink } from "./FriendsLink";
+import { GlobalSearchDropdown } from "../GlobalSearch";
 import { HeaderIconButton } from "./HeaderIconButton";
 import { NotificationsMenu } from "./NotificationsMenu";
 import { SystemDrawer } from "./SystemDrawer";
@@ -25,7 +26,26 @@ export function FeedHeader() {
   const [query, setQuery] = useState(filters.q);
   const [filterOpen, setFilterOpen] = useState(false);
   const [mobileSearch, setMobileSearch] = useState(false);
+  const [searchFocused, setSearchFocused] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const searchWrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onPointerDown = (e: MouseEvent) => {
+      if (searchWrapRef.current && !searchWrapRef.current.contains(e.target as Node)) {
+        setSearchFocused(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSearchFocused(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, []);
 
   // Keep the box in sync with back/forward navigation (adjust-during-render).
   const [prevQ, setPrevQ] = useState(filters.q);
@@ -46,6 +66,7 @@ export function FeedHeader() {
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
+    setSearchFocused(false);
     router.push(`/feed${filtersToQuery({ ...filters, q: query.trim() })}`);
     inputRef.current?.blur();
   };
@@ -67,35 +88,46 @@ export function FeedHeader() {
   };
 
   const searchBox = (
-    <form onSubmit={submit} role="search" className="relative w-full">
-      <FeedIcon name="magnifying-glass" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-      <input
-        ref={inputRef}
-        type="search"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="Search content, subjects, chapters, creators…"
-        aria-label="Search"
-        className="h-10 w-full rounded-full border border-border bg-muted/60 pl-9 pr-12 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:bg-background focus:ring-2 focus:ring-ring/30 [&::-webkit-search-cancel-button]:hidden"
+    <div ref={searchWrapRef} className="relative w-full">
+      <form onSubmit={submit} role="search" className="relative w-full">
+        <FeedIcon name="magnifying-glass" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+        <input
+          ref={inputRef}
+          type="search"
+          value={query}
+          onFocus={() => setSearchFocused(true)}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setSearchFocused(true);
+          }}
+          placeholder="Search content, subjects, chapters, creators…"
+          aria-label="Search"
+          className="h-10 w-full rounded-full border border-border bg-muted/60 pl-9 pr-12 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:bg-background focus:ring-2 focus:ring-ring/30 [&::-webkit-search-cancel-button]:hidden"
+        />
+        <button
+          type="button"
+          onClick={() => setFilterOpen(true)}
+          aria-label={filterCount ? `Filters, ${filterCount} active` : "Filters"}
+          title="Filters"
+          className={cn(
+            "absolute right-1 top-1/2 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-full transition-colors",
+            filterCount ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+          )}
+        >
+          <SlidersHorizontal className="size-4" />
+          {filterCount > 0 && (
+            <span className="absolute -right-0.5 -top-0.5 flex size-4 items-center justify-center rounded-full bg-destructive text-xs font-bold text-destructive-foreground">
+              {filterCount}
+            </span>
+          )}
+        </button>
+      </form>
+      <GlobalSearchDropdown
+        query={query}
+        open={searchFocused}
+        onSelect={() => setSearchFocused(false)}
       />
-      <button
-        type="button"
-        onClick={() => setFilterOpen(true)}
-        aria-label={filterCount ? `Filters, ${filterCount} active` : "Filters"}
-        title="Filters"
-        className={cn(
-          "absolute right-1 top-1/2 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-full transition-colors",
-          filterCount ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
-        )}
-      >
-        <SlidersHorizontal className="size-4" />
-        {filterCount > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 flex size-4 items-center justify-center rounded-full bg-destructive text-xs font-bold text-destructive-foreground">
-            {filterCount}
-          </span>
-        )}
-      </button>
-    </form>
+    </div>
   );
 
   return (

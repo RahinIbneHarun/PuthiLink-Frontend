@@ -35,9 +35,16 @@ export const ATTACHMENT_ACCEPT = [...Object.keys(IMAGE_MIME), ...Object.keys(VID
   .map((e) => `.${e}`)
   .join(",");
 
-export function attachmentKind(type: string): AttachmentKind {
-  if (type.startsWith("image/")) return "image";
-  if (type.startsWith("video/")) return "video";
+export function attachmentKind(type: string, urlOrName?: string): AttachmentKind {
+  const normalized = type.trim().toLowerCase();
+  if (normalized.startsWith("image/") || normalized === "image" || normalized === "photo") return "image";
+  if (normalized.startsWith("video/") || normalized === "video") return "video";
+  if (urlOrName) {
+    const clean = urlOrName.split(/[?#]/)[0] ?? "";
+    const ext = extensionOf(clean);
+    if (ext in IMAGE_MIME) return "image";
+    if (ext in VIDEO_MIME) return "video";
+  }
   return "file";
 }
 

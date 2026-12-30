@@ -2,8 +2,7 @@
 
 import { Plus, UserMinus } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useGetUserFollowingQuery, useToggleFollowMutation } from "@/features/social/socialApi";
-import { useCurrentUserId } from "@/lib/feed/use-creators";
+import { useGetFollowStatusQuery, useToggleFollowMutation } from "@/features/social/socialApi";
 
 export function FollowButton({
   creatorId,
@@ -14,16 +13,12 @@ export function FollowButton({
   initialFollowing?: boolean;
   className?: string;
 }) {
-  const currentUserId = useCurrentUserId();
-  const { data: followingPage } = useGetUserFollowingQuery(
-    { userId: currentUserId, page: 1, limit: 50 },
-    { skip: !currentUserId },
-  );
+  const { data: followStatus } = useGetFollowStatusQuery(creatorId, {
+    skip: !creatorId,
+  });
   const [toggleFollow, { isLoading }] = useToggleFollowMutation();
 
-  const isFollowing = followingPage
-    ? followingPage.items.some((row) => row.user.id === creatorId)
-    : Boolean(initialFollowing);
+  const isFollowing = followStatus ? followStatus.isFollowing : Boolean(initialFollowing);
 
   return (
     <button

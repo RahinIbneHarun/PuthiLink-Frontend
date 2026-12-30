@@ -52,7 +52,7 @@ function Unavailable({ name }: { name: string }) {
 function MediaItem({ attachment, single }: { attachment: PostAttachment; single: boolean }) {
   const { url, missing } = useAttachmentUrl(attachment);
   const [open, setOpen] = useState(false);
-  const kind = attachmentKind(attachment.type);
+  const kind = attachmentKind(attachment.type, attachment.url ?? attachment.name);
 
   if (missing) return <Unavailable name={attachment.name} />;
   if (!url) {
@@ -155,8 +155,8 @@ export function AttachmentThumb({ attachment }: { attachment: PostAttachment }) 
 
 /** Photos and videos in a grid, other files as download rows. */
 export function PostAttachments({ attachments }: { attachments: PostAttachment[] }) {
-  const media = attachments.filter((a) => attachmentKind(a.type) !== "file");
-  const files = attachments.filter((a) => attachmentKind(a.type) === "file");
+  const media = attachments.filter((a) => attachmentKind(a.type, a.url ?? a.name) !== "file");
+  const files = attachments.filter((a) => attachmentKind(a.type, a.url ?? a.name) === "file");
   if (attachments.length === 0) return null;
 
   return (

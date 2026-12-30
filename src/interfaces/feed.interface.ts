@@ -76,10 +76,12 @@ export interface FeedNotification {
 export interface FeedComment {
   id: string;
   postId: string;
+  parentCommentId?: string | null;
   authorId?: string; // creator id; undefined for the current user's own comments
   authorName: string;
   text: string;
   createdAt: string;
+  replyCount?: number;
 }
 
 /** A file attached to a profile post. The bytes live in IndexedDB under `id`; only this metadata is persisted with the post. */

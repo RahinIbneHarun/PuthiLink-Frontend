@@ -96,6 +96,7 @@ interface RawComment {
   postId?: string;
   post_id?: string;
   parentCommentId?: string | null;
+  parent_comment_id?: string | null;
   authorId?: string;
   userId?: string;
   user_id?: string;
@@ -104,13 +105,18 @@ interface RawComment {
   content?: string;
   createdAt?: string;
   created_at?: string;
+  replyCount?: number;
+  reply_count?: number;
+  _count?: { replies?: number };
   author?: { id?: string; name?: string; firstName?: string; lastName?: string };
 }
 
 function mapComment(raw: RawComment): FeedComment {
+  const replyCount = raw.replyCount ?? raw.reply_count ?? raw._count?.replies;
   return {
     id: String(raw.id ?? ""),
     postId: raw.postId ?? raw.post_id ?? "",
+    parentCommentId: raw.parentCommentId ?? raw.parent_comment_id ?? null,
     authorId: raw.authorId ?? raw.author?.id ?? raw.userId ?? raw.user_id,
     authorName:
       raw.authorName ??
@@ -118,6 +124,7 @@ function mapComment(raw: RawComment): FeedComment {
       [raw.author?.firstName, raw.author?.lastName].filter(Boolean).join(" "),
     text: raw.text ?? raw.content ?? "",
     createdAt: raw.createdAt ?? raw.created_at ?? "",
+    ...(typeof replyCount === "number" ? { replyCount } : {}),
   };
 }
 
@@ -150,7 +157,7 @@ function mapNotification(raw: RawNotification): FeedNotification {
 
   if (type === "FOLLOW") {
     kind = "new-content";
-    fallbackMsg = "started following you";
+    fallbackMsg = "attached to you";
   } else if (type === "POST_REACTION") {
     kind = "reaction";
     fallbackMsg = "reacted to your post";
@@ -227,12 +234,10 @@ export const socialApi = baseApi.injectEndpoints({
         url: ROUTES.follow(id),
         method: following ? "DELETE" : "POST",
       }),
-      async onQueryStarted({ id }, { dispatch, queryFulfilled }) {
+      async onQueryStarted({ id, following }, { dispatch, queryFulfilled }) {
         const patch = dispatch(
-          socialApi.util.updateQueryData("getFollowing", undefined, (draft) => {
-            const i = draft.indexOf(id);
-            if (i === -1) draft.push(id);
-            else draft.splice(i, 1);
+          socialApi.util.updateQueryData("getFollowStatus", id, (draft) => {
+            draft.isFollowing = !following;
           }),
         );
         try {
@@ -241,7 +246,7 @@ export const socialApi = baseApi.injectEndpoints({
           patch.undo();
         }
       },
-      invalidatesTags: ["Follow"],
+      invalidatesTags: ["Follow", "Post", "Profile"],
     }),
 
     /** GET /follows/:userId/status */
@@ -365,12 +370,19 @@ export const socialApi = baseApi.injectEndpoints({
     }),
 
     /** DELETE /comments/delete/:commentId */
-    deleteComment: builder.mutation<{ message?: string }, { postId: string; commentId: string }>({
+    deleteComment: builder.mutation<
+      { message?: string },
+      { postId: string; commentId: string; parentCommentId?: string }
+    >({
       query: ({ commentId }) => ({
         url: ROUTES.deleteComment(commentId),
         method: "DELETE",
       }),
-      invalidatesTags: (_result, _error, { postId }) => [{ type: "Comment", id: postId }, "Post"],
+      invalidatesTags: (_result, _error, { postId, parentCommentId }) => [
+        { type: "Comment", id: postId },
+        ...(parentCommentId ? [{ type: "Comment" as const, id: parentCommentId }] : []),
+        "Post",
+      ],
     }),
 
     // ── Notifications (§9) ───────────────────────────

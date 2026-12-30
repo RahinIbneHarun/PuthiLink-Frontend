@@ -11,8 +11,24 @@ const inputCls =
   "w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20";
 
 /** Button + centered modal dialog to create a post (POST /posts). */
-export function CreatePostDialog() {
-  const [open, setOpen] = useState(false);
+export function CreatePostDialog({
+  open: controlledOpen,
+  onOpenChange,
+  hideTrigger = false,
+  mode = "post",
+}: {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideTrigger?: boolean;
+  mode?: "post" | "media";
+} = {}) {
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = controlledOpen ?? internalOpen;
+  const setOpen = (next: boolean) => {
+    if (controlledOpen === undefined) setInternalOpen(next);
+    onOpenChange?.(next);
+  };
+  const isMedia = mode === "media";
   const [title, setTitle] = useState("");
   const [postType, setPostType] = useState<"ACADEMIC" | "NON_ACADEMIC">("ACADEMIC");
   const [topic, setTopic] = useState("");
@@ -45,6 +61,11 @@ export function CreatePostDialog() {
   const handleFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
     const picked = Array.from(e.target.files ?? []).slice(0, 5);
     setFiles(picked);
+    e.target.value = "";
+  };
+
+  const removeFile = (index: number) => {
+    setFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -54,6 +75,10 @@ export function CreatePostDialog() {
     const trimmedTitle = title.trim();
     const trimmedTopic = topic.trim();
     const trimmedContent = content.trim();
+    if (isMedia && files.length === 0) {
+      setError("Please select at least one photo or video.");
+      return;
+    }
     if (!trimmedTitle || !trimmedTopic || !trimmedContent) {
       setError("Title, topic, and content are required.");
       return;
@@ -86,14 +111,16 @@ export function CreatePostDialog() {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="inline-flex h-9 items-center gap-1.5 rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-      >
-        <PenSquare className="size-4" />
-        Create Post
-      </button>
+      {!hideTrigger && (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+        >
+          <PenSquare className="size-4" />
+          Create Post
+        </button>
+      )}
 
       {open && (
         <div
@@ -110,7 +137,7 @@ export function CreatePostDialog() {
           >
             <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
               <h2 id="create-post-title" className="text-base font-semibold">
-                Create a Post
+                {isMedia ? "Add Photo / Video" : "Create a Post"}
               </h2>
               <button
                 type="button"
@@ -123,6 +150,47 @@ export function CreatePostDialog() {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4 pt-4">
+              {isMedia && (
+                <div className="space-y-2">
+                  <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border bg-muted/30 px-4 py-6 text-center transition-colors hover:border-primary/60 hover:bg-muted/60">
+                    <ImagePlus className="size-7 text-primary" />
+                    <span className="text-sm font-medium text-foreground">
+                      {files.length ? `${files.length} file(s) selected` : "Select photos or videos"}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      JPG, PNG, WebP, MP4, WebM · up to 5 files
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
+                      multiple
+                      onChange={handleFiles}
+                      className="sr-only"
+                    />
+                  </label>
+                  {files.length > 0 && (
+                    <ul className="space-y-1.5">
+                      {files.map((f, i) => (
+                        <li
+                          key={`${f.name}-${i}`}
+                          className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 px-3 py-1.5 text-xs"
+                        >
+                          <span className="truncate font-medium text-foreground">{f.name}</span>
+                          <button
+                            type="button"
+                            onClick={() => removeFile(i)}
+                            aria-label={`Remove ${f.name}`}
+                            className="shrink-0 text-muted-foreground hover:text-destructive"
+                          >
+                            <X className="size-3.5" />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+
               <div className="space-y-1.5">
                 <label htmlFor="post-title" className="text-xs font-medium text-foreground">
                   Title *
@@ -240,19 +308,21 @@ export function CreatePostDialog() {
                 />
               </div>
 
-              <div className="space-y-1.5">
-                <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-border px-3.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
-                  <ImagePlus className="size-4" />
-                  <span>{files.length ? `${files.length} image(s) selected` : "Attach images (up to 5)"}</span>
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    multiple
-                    onChange={handleFiles}
-                    className="sr-only"
-                  />
-                </label>
-              </div>
+              {!isMedia && (
+                <div className="space-y-1.5">
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-border px-3.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+                    <ImagePlus className="size-4" />
+                    <span>{files.length ? `${files.length} image(s) selected` : "Attach images (up to 5)"}</span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      multiple
+                      onChange={handleFiles}
+                      className="sr-only"
+                    />
+                  </label>
+                </div>
+              )}
 
               {error && (
                 <p className="text-xs text-destructive" role="alert">

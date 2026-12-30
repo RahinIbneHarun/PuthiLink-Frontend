@@ -181,7 +181,7 @@ export function ShareDialog({
               <p className="text-xs font-semibold">Send in a message</p>
               {contacts.length === 0 ? (
                 <p className="text-xs text-muted-foreground">
-                  Follow creators or add friends to message them.
+                  Attach creators or add friends to message them.
                 </p>
               ) : (
                 <div className="flex gap-2 overflow-x-auto pb-1">

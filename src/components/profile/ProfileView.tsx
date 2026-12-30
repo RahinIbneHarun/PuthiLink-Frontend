@@ -4,6 +4,7 @@ import { useState } from "react";
 import { GraduationCap } from "lucide-react";
 import { EditProfileDialog } from "./EditProfileDialog";
 import { ProfileComposer } from "./ProfileComposer";
+import { ProfileDashboard } from "./ProfileDashboard";
 import { ProfileHeader, type ProfileTab } from "./ProfileHeader";
 import { ProfilePosts } from "./ProfilePosts";
 import { ProfileFriends, ProfileIntro, ProfilePhotos } from "./ProfileSideCards";
@@ -21,6 +22,7 @@ export function ProfileView() {
         <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <aside className="space-y-5">
             <ProfileIntro />
+            <ProfileDashboard />
             <ProfilePhotos />
             <ProfileFriends />
           </aside>

@@ -16,6 +16,7 @@ const rawQuery = fetchBaseQuery({
 });
 
 let refreshPromise: Promise<boolean> | null = null;
+let refreshUnavailable = false;
 
 /**
  * On 401: ask the backend to refresh once, then replay the original request.
@@ -23,6 +24,7 @@ let refreshPromise: Promise<boolean> | null = null;
  * aren't invalidated by parallel calls.
  * - Cookie auth → the refresh succeeds silently, the retry carries the new cookie.
  * - Body-token auth → the new access token is stored and sent as a header.
+ * - If the backend returns 404 for the refresh route, stop retrying it for the session.
  * The retry result is never re-checked, so this cannot loop.
  */
 const baseQueryWithReauth: typeof rawQuery = async (args, api, extraOptions) => {
@@ -31,11 +33,12 @@ const baseQueryWithReauth: typeof rawQuery = async (args, api, extraOptions) => 
     const requestedUrl = typeof args === "string" ? args : args.url;
     const isRefreshCall = requestedUrl === REFRESH_ROUTE;
 
-    if (result.error?.status === 401 && !isRefreshCall) {
+    if (result.error?.status === 401 && !isRefreshCall && !refreshUnavailable) {
         if (!refreshPromise) {
             refreshPromise = (async () => {
                 const refresh = await rawQuery({ url: REFRESH_ROUTE, method: "POST" }, api, extraOptions);
                 if (refresh.error) {
+                    if (refresh.error.status === 404) refreshUnavailable = true;
                     setAccessToken(null);
                     return false;
                 }

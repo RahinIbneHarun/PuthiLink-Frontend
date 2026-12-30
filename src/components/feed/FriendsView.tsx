@@ -16,7 +16,7 @@ export function FriendsView() {
   const trimmed = search.trim();
   const { data, isLoading, isError, refetch } = useGetPeopleQuery({
     page,
-    limit: 20,
+    limit: 10,
     ...(trimmed ? { search: trimmed } : {}),
   });
 
@@ -29,7 +29,7 @@ export function FriendsView() {
         <div>
           <h1 className="text-xl font-semibold tracking-tight">People</h1>
           <p className="text-sm text-muted-foreground">
-            Discover creators and learners to follow.
+            Discover creators and learners to attach.
           </p>
         </div>
 
