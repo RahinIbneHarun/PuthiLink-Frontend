@@ -35,6 +35,7 @@ interface LoginResponse {
   status: boolean;
   /** Present when the backend issues a body token; absent under cookie auth. */
   accessToken?: string;
+  access_token?: string;
 }
 
 export interface AuthUser {
@@ -46,17 +47,18 @@ export interface AuthUser {
 /** Keeps the body-issued access token in memory (no-op under cookie auth). */
 async function captureToken(
   queryFulfilled: Promise<{
-    data: LoginResponse | { accessToken?: string; token?: string; data?: { accessToken?: string; token?: string } };
+    data: LoginResponse | { accessToken?: string; access_token?: string; token?: string; data?: { accessToken?: string; access_token?: string; token?: string } };
   }>,
 ) {
   try {
     const { data } = await queryFulfilled;
     const obj = (data && typeof data === "object" ? data : {}) as {
       accessToken?: string;
+      access_token?: string;
       token?: string;
-      data?: { accessToken?: string; token?: string };
+      data?: { accessToken?: string; access_token?: string; token?: string };
     };
-    const token = obj.accessToken ?? obj.token ?? obj.data?.accessToken ?? obj.data?.token;
+    const token = obj.accessToken ?? obj.access_token ?? obj.token ?? obj.data?.accessToken ?? obj.data?.access_token ?? obj.data?.token;
     if (token) setAccessToken(token);
   } catch {
     /* failed auth leaves any previous token untouched */
@@ -134,7 +136,7 @@ export const authApi = baseApi.injectEndpoints({
       query: (body) => ({
         url: ROUTES.resetPassword,
         method: "POST",
-        body,
+        body: { token: body.token, password: body.newPassword },
       }),
     }),
 

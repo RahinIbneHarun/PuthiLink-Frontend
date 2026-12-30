@@ -3,8 +3,24 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useForgotPasswordMutation,
+  useResetPasswordMutation,
+  useVerifyEmailMutation,
+} from "@/features/auth/authApi";
 
 type Kind = "forgot" | "reset" | "verify";
+
+function getErrorMessage(error: unknown): string {
+  if (typeof error === "object" && error !== null && "data" in error) {
+    const data = error.data;
+    if (typeof data === "string") return data;
+    if (typeof data === "object" && data !== null && "message" in data && typeof data.message === "string") {
+      return data.message;
+    }
+  }
+  return "Request failed. Please try again.";
+}
 
 function EmailFlowForm({ kind }: { kind: Kind }) {
   const params = useSearchParams();
@@ -15,29 +31,30 @@ function EmailFlowForm({ kind }: { kind: Kind }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const verified = useRef(false);
+  const [requestReset] = useForgotPasswordMutation();
+  const [resetPassword] = useResetPasswordMutation();
+  const [verifyEmail] = useVerifyEmailMutation();
 
   async function submit(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
     setBusy(true);
     setError("");
     setMessage("");
-    const endpoint = kind === "forgot" ? "forgot-password" : kind === "reset" ? "reset-password" : "verify-email";
-    const payload = kind === "forgot" ? { email } : kind === "reset" ? { token, password } : { token };
     try {
-      const response = await fetch(`/api/auth/${endpoint}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.message || data.error || "Request failed. Please try again.");
+      const result =
+        kind === "forgot"
+          ? await requestReset({ email }).unwrap()
+          : kind === "reset"
+            ? await resetPassword({ token, newPassword: password }).unwrap()
+            : await verifyEmail({ token }).unwrap();
+
       setMessage(
         kind === "forgot"
           ? "A password reset link is sent on your email."
-          : data.message || "Done. Check your email for the next step.",
+          : result.message || "Done. Check your email for the next step.",
       );
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Request failed. Please try again.");
+      setError(getErrorMessage(cause));
     } finally {
       setBusy(false);
     }
@@ -71,7 +88,7 @@ function EmailFlowForm({ kind }: { kind: Kind }) {
             )}
             {message && <p role="status" className="text-sm text-green-600">{message}</p>}
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-            <button disabled={busy || (kind === "reset" && !token)} className="theme-button-primary w-full px-5 py-3 disabled:opacity-60">{busy ? "Sending…" : kind === "forgot" ? "Send reset link" : "Update password"}</button>
+            <button disabled={busy || (kind === "reset" && !token)} className="theme-button-primary w-full cursor-pointer px-5 py-3 disabled:cursor-not-allowed disabled:opacity-60">{busy ? "Sending…" : kind === "forgot" ? "Send reset link" : "Update password"}</button>
           </form>
         )}
         <Link href="/login" className="mt-6 inline-block text-sm text-primary hover:underline">Back to login</Link>

@@ -1,10 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { motion, type Variants } from "framer-motion";
 
-import { useRegisterMutation, useLazyGetMeQuery } from "@/features/auth/authApi";
+import { useRegisterMutation } from "@/features/auth/authApi";
 
 const itemVariants: Variants = {
   hidden: { opacity: 0, y: 24 },
@@ -16,10 +15,7 @@ const itemVariants: Variants = {
 };
 
 export function FormSection() {
-  const router = useRouter();
-
   const [register, { isLoading }] = useRegisterMutation();
-  const [getMe] = useLazyGetMeQuery();
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -27,10 +23,12 @@ export function FormSection() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [formError, setFormError] = useState("");
+  const [formSuccess, setFormSuccess] = useState("");
 
   const handleRegister = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setFormError("");
+    setFormSuccess("");
 
     if (password.length < 8) {
       setFormError("Password must be at least 8 characters.");
@@ -53,15 +51,7 @@ export function FormSection() {
       return;
     }
 
-    // Prime the auth cache so /feed knows who signed in (same as login).
-    // Best-effort: the account exists even if this call fails.
-    try {
-      await getMe().unwrap();
-    } catch {
-      /* the feed will fetch it lazily on first use */
-    }
-
-    router.push("/feed");
+    setFormSuccess("Account created. Check your inbox for the email verification link.");
   };
 
   return (
@@ -168,10 +158,16 @@ export function FormSection() {
             </p>
           )}
 
+          {formSuccess && (
+            <p className="text-sm text-green-600" role="status">
+              {formSuccess}
+            </p>
+          )}
+
           <button
             type="submit"
-            disabled={isLoading}
-            className="theme-button-primary mt-2 w-full px-6 py-3 font-medium transition-all disabled:cursor-not-allowed disabled:opacity-60"
+            disabled={isLoading || Boolean(formSuccess)}
+            className="theme-button-primary mt-2 w-full cursor-pointer px-6 py-3 font-medium transition-all disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isLoading ? "Creating account..." : "Create account"}
           </button>

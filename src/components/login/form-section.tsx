@@ -1,12 +1,8 @@
 
 "use client";
 
-<<<<<<< Updated upstream
 import { useState } from "react";
-=======
-import { motion, type Variants } from "framer-motion";
 import Link from "next/link";
->>>>>>> Stashed changes
 import { useRouter } from "next/navigation";
 import { motion, type Variants } from "framer-motion";
 
@@ -100,21 +96,16 @@ export function FormSection() {
             />
           </div>
 
-<<<<<<< Updated upstream
-          {formError && (
-            <p className="text-sm text-destructive" role="alert">{formError}</p>
-=======
           <div className="text-right">
             <Link href="/forgot-password" className="text-sm text-primary hover:underline">
               Forgot password?
             </Link>
           </div>
 
-          {error && (
-            <p role="alert" className="text-sm text-destructive">
-              {error}
+          {formError && (
+            <p className="text-sm text-destructive" role="alert">
+              {formError}
             </p>
->>>>>>> Stashed changes
           )}
 
           <button

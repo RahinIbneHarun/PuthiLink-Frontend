@@ -1,12 +1,6 @@
 import type { Metadata } from "next";
-<<<<<<< Updated upstream
 import { Instrument_Sans, Instrument_Serif, Source_Code_Pro } from "next/font/google";
-=======
-import { Geist, Geist_Mono } from "next/font/google";
 import { Suspense } from "react";
-import ClientLayoutWrapper from "@/components/ClientLayoutWrapper";
-import { ThemeProvider } from "@/providers/ThemeProvider";
->>>>>>> Stashed changes
 import "./globals.css";
 import Providers from "./providers";
 
@@ -38,17 +32,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
       className={`${instrumentSans.variable} ${instrumentSerif.variable} ${sourceCodePro.variable} h-full antialiased`}
     >
-<<<<<<< Updated upstream
       <body className="min-h-full flex flex-col bg-background text-foreground">
-        <Providers>{children}</Providers>
-=======
-      <body className="min-h-full flex flex-col">
-        <ThemeProvider>
+        <Providers>
           <Suspense fallback={<div className="min-h-screen bg-background" />}>
-            <ClientLayoutWrapper>{children}</ClientLayoutWrapper>
+            {children}
           </Suspense>
-        </ThemeProvider>
->>>>>>> Stashed changes
+        </Providers>
       </body>
     </html>
   );
