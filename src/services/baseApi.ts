@@ -6,7 +6,8 @@ const REFRESH_ROUTE = "/auth/refresh";
 // Base transport: cookie session always, plus a Bearer header when the
 // backend hands out an access token in the response body.
 const rawQuery = fetchBaseQuery({
-    baseUrl: process.env.NEXT_PUBLIC_API_URL,
+    // Keep browser requests same-origin so Next can apply its /api rewrite.
+    baseUrl: process.env.NEXT_PUBLIC_API_URL ?? "/api",
     credentials: "include", //Enables cookie transmission
     prepareHeaders: (headers) => {
         const token = getAccessToken();
