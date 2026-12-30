@@ -21,6 +21,7 @@ import { PostMenu } from "./PostMenu";
 import { ReactionBar } from "./ReactionBar";
 import { ShareDialog, sharePost } from "./ShareDialog";
 import { VersionBadge } from "./VersionBadge";
+import { getMediaFileUrl } from "@/features/posts/postsApi";
 
 export function PostCard({ post }: { post: FeedPost }) {
   const router = useRouter();
@@ -47,6 +48,17 @@ export function PostCard({ post }: { post: FeedPost }) {
       toast("Removed from Saved");
     }
   };
+
+
+  const isImage = (type: string) => type === "image" || type.startsWith("image/");
+
+  const images = (post.attachments ?? []).filter(
+    (attachment) => isImage(attachment.type)
+  );
+
+  const otherAttachments = (post.attachments ?? []).filter(
+    (attachment) => !isImage(attachment.type)
+  );
 
   return (
     <article className="overflow-hidden rounded-xl border border-border bg-card text-card-foreground transition-shadow duration-150 hover:shadow-md">
@@ -118,9 +130,30 @@ export function PostCard({ post }: { post: FeedPost }) {
         {post.excerpt && <p className="mt-1.5 max-w-prose text-sm leading-relaxed text-muted-foreground">{post.excerpt}</p>}
       </div>
 
-      {post.attachments && post.attachments.length > 0 && (
+      {/* Post Images */}
+      {images.length > 0 && (
+        <div
+          className={cn(
+            "grid gap-2 px-4 pb-3",
+            images.length === 1 ? "grid-cols-1" : "grid-cols-2"
+          )}
+        >
+          {images.map((image) => (
+            <img
+              key={image.id}
+              src={getMediaFileUrl(image.id)}
+              alt={image.name || "Post image"}
+              loading="lazy"
+              className="w-full rounded-lg object-contain"
+            />
+          ))}
+        </div>
+      )}
+
+      {/* Other Attachments (PDF, etc.) */}
+      {otherAttachments.length > 0 && (
         <div className="px-4 pb-3">
-          <PostAttachments attachments={post.attachments} />
+          <PostAttachments attachments={otherAttachments} />
         </div>
       )}
 

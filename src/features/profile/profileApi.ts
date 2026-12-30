@@ -22,7 +22,6 @@ const ROUTES = {
   cover: "/users/me/cover",
   dashboard: "/users/me/dashboard",
   myPosts: "/users/me/posts",
-  mediaUpload: "/media/upload",
 } as const;
 
 /** Cache id used for the signed-in user's own profile entry. */
@@ -119,7 +118,7 @@ function toProfilePayload(changes: ProfileUpdate): Record<string, unknown> {
   return Object.fromEntries(Object.entries(changes).filter(([, v]) => v !== undefined));
 }
 
-export type MediaUpdateInput = FormData | { url: string | null };
+export type MediaUpdateInput = FormData;
 
 // Defines profile operations: read, edit, avatar/cover update or removal, dashboard, own posts
 export const profileApi = baseApi.injectEndpoints({
@@ -160,49 +159,29 @@ export const profileApi = baseApi.injectEndpoints({
       invalidatesTags: ["Profile"],
     }),
 
-    /**
-     * PATCH /users/me/avatar — accepts either:
-     * - FormData (uploads via POST /media/upload first, then PATCHes { avatarUrl }), or
-     * - { url: string | null } (sets a URL directly or removes with null).
-     */
+    // PATCH /users/me/avatar
     uploadAvatar: builder.mutation<Profile, MediaUpdateInput>({
-      async queryFn(input, _api, _extra, baseQuery) {
-        let avatarUrl: string | null;
-        if (input instanceof FormData) {
-          const up = await baseQuery({ url: ROUTES.mediaUpload, method: "POST", body: input });
-          if (up.error) return { error: up.error };
-          const media = up.data as { url?: string; fileUrl?: string; file_url?: string } | undefined;
-          avatarUrl = media?.url ?? media?.fileUrl ?? media?.file_url ?? "";
-        } else {
-          avatarUrl = input.url;
-        }
-        const saved = await baseQuery({ url: ROUTES.avatar, method: "PATCH", body: { avatarUrl } });
-        if (saved.error) return { error: saved.error };
-        return { data: mapProfile(saved.data as RawProfileResponse) };
-      },
+      query: (formData) => ({
+        url: ROUTES.avatar,
+        method: "PATCH",
+        body: formData,
+      }),
+
+      transformResponse: mapProfile,
+
       invalidatesTags: ["Profile", "Creator"],
     }),
 
-    /**
-     * PATCH /users/me/cover — accepts either:
-     * - FormData (uploads via POST /media/upload first, then PATCHes { coverUrl }), or
-     * - { url: string | null } (sets a URL directly or removes with null).
-     */
+    // PATCH /users/me/cover
     uploadCover: builder.mutation<Profile, MediaUpdateInput>({
-      async queryFn(input, _api, _extra, baseQuery) {
-        let coverUrl: string | null;
-        if (input instanceof FormData) {
-          const up = await baseQuery({ url: ROUTES.mediaUpload, method: "POST", body: input });
-          if (up.error) return { error: up.error };
-          const media = up.data as { url?: string; fileUrl?: string; file_url?: string } | undefined;
-          coverUrl = media?.url ?? media?.fileUrl ?? media?.file_url ?? "";
-        } else {
-          coverUrl = input.url;
-        }
-        const saved = await baseQuery({ url: ROUTES.cover, method: "PATCH", body: { coverUrl } });
-        if (saved.error) return { error: saved.error };
-        return { data: mapProfile(saved.data as RawProfileResponse) };
-      },
+      query: (formData) => ({
+        url: ROUTES.cover,
+        method: "PATCH",
+        body: formData,
+      }),
+
+      transformResponse: mapProfile,
+
       invalidatesTags: ["Profile"],
     }),
 
