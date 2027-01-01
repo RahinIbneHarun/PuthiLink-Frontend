@@ -8,7 +8,7 @@ import { useCreatePostMutation } from "@/features/posts/postsApi";
 import { cn } from "@/lib/utils";
 
 const inputCls =
-  "w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20";
+  "w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20";
 
 /** Button + centered modal dialog to create a post (POST /posts). */
 export function CreatePostDialog({
@@ -133,10 +133,10 @@ export function CreatePostDialog({
             role="dialog"
             aria-modal="true"
             aria-labelledby="create-post-title"
-            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-xl"
+            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-xl"
           >
             <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
-              <h2 id="create-post-title" className="text-base font-semibold">
+              <h2 id="create-post-title" className="font-serif text-xl font-normal">
                 {isMedia ? "Add Photo / Video" : "Create a Post"}
               </h2>
               <button

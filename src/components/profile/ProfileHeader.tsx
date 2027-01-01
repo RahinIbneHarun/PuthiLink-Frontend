@@ -89,7 +89,7 @@ export function ProfileHeader({
   }
 
   return (
-    <section className="theme-card overflow-hidden shadow-[0_24px_70px_rgba(15,23,42,0.28)] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.03)_inset,0_20px_80px_rgba(0,0,0,0.35)]">
+    <section className="theme-card overflow-hidden">
       {/* Cover */}
       <div className="relative h-44 overflow-hidden bg-gradient-to-br from-gray-200 to-gray-300 dark:from-white/5 dark:to-white/10 sm:h-60 lg:h-72">
         {profile.coverUrl && (
@@ -134,7 +134,7 @@ export function ProfileHeader({
           </div>
 
           <div className="relative z-10 min-w-0 flex-1 text-center sm:pt-[5.5rem] sm:text-left">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">{profile.name}</h1>
+            <h1 className="font-serif text-3xl font-normal tracking-tight text-foreground sm:text-4xl">{profile.name}</h1>
             <p className="mt-1 text-sm text-muted-foreground">
               {profile.field} · {profile.availability} ·{" "}
               <span className="font-medium text-emerald-500 dark:text-emerald-400">{profile.completion}% complete</span>

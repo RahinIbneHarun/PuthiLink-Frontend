@@ -138,11 +138,11 @@
 /* ── Reusable surfaces used across home / login / signup / profile ───────── */
 
 @utility theme-card {
-  @apply rounded-2xl border border-border bg-card text-card-foreground shadow-sm;
+  @apply rounded-xl border border-border bg-card text-card-foreground shadow-xs;
 }
 
 @utility theme-terminal {
-  @apply rounded-2xl border border-border bg-card text-card-foreground shadow-sm;
+  @apply rounded-xl border border-border bg-card text-card-foreground shadow-xs;
 }
 
 @utility theme-button-primary {

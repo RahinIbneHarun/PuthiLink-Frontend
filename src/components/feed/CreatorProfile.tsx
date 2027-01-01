@@ -113,7 +113,7 @@ export function CreatorProfile({ id }: { id: string }) {
   if (!profile) {
     if (isLoading) {
       return (
-        <div className="w-full space-y-5 px-4 py-6 sm:px-6 lg:px-8" aria-busy="true">
+        <div className="w-full space-y-5" aria-busy="true">
           <div className="theme-card h-72 animate-pulse" />
           <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
             <div className="theme-card h-48 animate-pulse" />
@@ -154,9 +154,9 @@ export function CreatorProfile({ id }: { id: string }) {
   const subtitle = [profile.field, `@${creator.handle}`].filter(Boolean).join(" · ");
 
   return (
-    <div className="w-full space-y-5 px-4 py-6 sm:px-6 lg:px-8">
+    <div className="w-full space-y-5">
       {/* Header matching ProfileHeader */}
-      <section className="theme-card overflow-hidden shadow-[0_24px_70px_rgba(15,23,42,0.28)] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.03)_inset,0_20px_80px_rgba(0,0,0,0.35)]">
+      <section className="theme-card overflow-hidden">
         <div className="relative h-44 overflow-hidden bg-gradient-to-br from-gray-200 to-gray-300 dark:from-white/5 dark:to-white/10 sm:h-60 lg:h-72">
           {profile.coverUrl && (
             <Image
@@ -190,7 +190,7 @@ export function CreatorProfile({ id }: { id: string }) {
             </div>
 
             <div className="relative z-10 min-w-0 flex-1 text-center sm:pt-[5.5rem] sm:text-left">
-              <h1 className="flex flex-wrap items-center justify-center gap-2 text-2xl font-bold tracking-tight text-foreground sm:justify-start sm:text-3xl">
+              <h1 className="flex flex-wrap items-center justify-center gap-2 font-serif text-3xl font-normal tracking-tight text-foreground sm:justify-start sm:text-4xl">
                 {creator.name}
                 {creator.verified && <FeedIcon name="approved" className="size-5" label="Verified" />}
                 {!isOwner && followStatus?.isFollowing && (
@@ -250,7 +250,7 @@ export function CreatorProfile({ id }: { id: string }) {
           {/* Left sidebar cards */}
           <aside className="space-y-5">
             <section className="theme-card space-y-3 p-5">
-              <h2 className="text-base font-semibold text-foreground">Intro</h2>
+              <h2 className="font-serif text-xl font-normal text-foreground">Intro</h2>
               {profile.bio ? (
                 <p className="whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">{profile.bio}</p>
               ) : (
@@ -277,7 +277,7 @@ export function CreatorProfile({ id }: { id: string }) {
             />
 
             <section className="theme-card space-y-3 p-5">
-              <h2 className="text-base font-semibold text-foreground">Photos</h2>
+              <h2 className="font-serif text-xl font-normal text-foreground">Photos</h2>
               {photos.length === 0 ? (
                 <p className="text-sm text-muted-foreground">No photos yet.</p>
               ) : (
@@ -303,7 +303,7 @@ export function CreatorProfile({ id }: { id: string }) {
         </div>
       ) : (
         <section className="theme-card space-y-4 p-6">
-          <h2 className="text-base font-semibold text-foreground">About {creator.name}</h2>
+          <h2 className="font-serif text-xl font-normal text-foreground">About {creator.name}</h2>
           {profile.bio && (
             <p className="max-w-prose whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
               {profile.bio}

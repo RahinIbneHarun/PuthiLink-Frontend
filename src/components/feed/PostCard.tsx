@@ -74,9 +74,9 @@ export function PostCard({ post }: { post: FeedPost }) {
   );
 
   return (
-    <article className="overflow-hidden rounded-xl border border-border bg-card text-card-foreground transition-shadow duration-150 hover:shadow-md">
+    <article className="overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-xs transition-shadow duration-150 hover:shadow-md">
       {/* Creator header */}
-      <header className="flex items-start gap-3 p-4 pb-2">
+      <header className="flex items-start gap-3 p-5 pb-2.5">
         <Link href={creatorHref(creator.id)} aria-label={`${creator.name}'s profile`}>
           <CreatorAvatar creator={creator} size={42} />
         </Link>
@@ -109,13 +109,13 @@ export function PostCard({ post }: { post: FeedPost }) {
 
       {/* Chapter • Topic taxonomy */}
       {(post.chapter || post.topic) && (
-        <div className="flex flex-wrap items-center gap-1.5 px-4 text-xs">
+        <div className="flex flex-wrap items-center gap-1.5 px-5 text-xs">
           {post.chapter && (
             <Link
               href={`/feed${filtersToQuery({ chapter: post.chapter })}`}
-              className="rounded-md bg-secondary/10 px-2 py-0.5 font-medium text-foreground ring-1 ring-inset ring-border hover:bg-muted"
+              className="rounded-full bg-accent/60 px-2.5 py-0.5 font-mono text-[11px] font-medium text-foreground transition-colors hover:bg-accent"
             >
-              [{post.chapter}]
+              {post.chapter}
             </Link>
           )}
           {post.chapter && post.topic && (
@@ -124,17 +124,17 @@ export function PostCard({ post }: { post: FeedPost }) {
           {post.topic && (
             <Link
               href={`/feed${filtersToQuery({ topic: post.topic })}`}
-              className="rounded-md px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+              className="rounded-full border border-border/80 px-2.5 py-0.5 font-mono text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
-              ({post.topic})
+              {post.topic}
             </Link>
           )}
         </div>
       )}
 
-      <div className="px-4 pb-3 pt-2">
+      <div className="px-5 pb-3.5 pt-2.5">
         {post.title && (
-          <h2 className="text-lg font-semibold leading-snug tracking-tight">
+          <h2 className="font-serif text-xl font-normal leading-snug tracking-tight sm:text-2xl">
             <Link href={contentHref} className="hover:underline">
               {post.title}
             </Link>
@@ -196,7 +196,7 @@ export function PostCard({ post }: { post: FeedPost }) {
       )}
 
       {/* Actions */}
-      <div className="space-y-3 p-4">
+      <div className="space-y-3 p-5">
         <ReactionBar post={post} />
         <div className="flex items-center gap-1 border-t border-border pt-3 text-sm">
           <ActionButton

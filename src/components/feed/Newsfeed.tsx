@@ -101,7 +101,7 @@ export function Newsfeed() {
   return (
     <div className="w-full space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-base font-semibold tracking-tight">Newsfeed</h1>
+        <h1 className="font-serif text-2xl font-normal tracking-tight sm:text-3xl">Newsfeed</h1>
         <div className="flex items-center gap-2">
           <CreatePostDialog />
           <RequestPostDialog />

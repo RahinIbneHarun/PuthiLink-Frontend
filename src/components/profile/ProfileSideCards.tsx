@@ -11,7 +11,7 @@ import { attachmentKind } from "@/lib/profile/attachments";
 import { useCreatorMap } from "@/lib/feed/use-creators";
 import { useMyPosts, useMyProfile } from "@/lib/profile/use-profile";
 
-const cardTitle = "text-lg font-bold text-foreground";
+const cardTitle = "font-serif text-xl font-normal text-foreground";
 const mutedText = "text-sm text-muted-foreground";
 
 /** Short facts about the person, like Facebook's "Intro" card. */

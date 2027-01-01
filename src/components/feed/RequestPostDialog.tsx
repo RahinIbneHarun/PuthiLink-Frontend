@@ -8,7 +8,7 @@ import { useCreateLearningRequestMutation } from "@/features/learning-requests/l
 import { cn } from "@/lib/utils";
 
 const inputCls =
-  "w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20";
+  "w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20";
 
 /** Button + centered modal dialog to create a learning request (POST /learning-requests). */
 export function RequestPostDialog() {
@@ -91,10 +91,10 @@ export function RequestPostDialog() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="request-post-title"
-            className="w-full max-w-lg rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-xl"
+            className="w-full max-w-lg rounded-xl border border-border bg-card p-6 text-card-foreground shadow-xl"
           >
             <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
-              <h2 id="request-post-title" className="text-base font-semibold">
+              <h2 id="request-post-title" className="font-serif text-xl font-normal">
                 Request a Learning Post
               </h2>
               <button

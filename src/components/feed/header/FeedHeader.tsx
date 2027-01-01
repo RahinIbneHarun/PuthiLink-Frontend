@@ -131,15 +131,15 @@ export function FeedHeader() {
   );
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75">
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-1.5 px-3 sm:gap-2 sm:px-4">
+    <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85">
+      <div className="flex h-16 w-full items-center gap-1.5 px-4 sm:gap-2 sm:px-6 lg:px-8">
         <HeaderIconButton label="Go back" onClick={goBack}>
           <FeedIcon name="back-button" className="size-5" />
         </HeaderIconButton>
 
         <Link href="/feed" onClick={onLogo} className="flex shrink-0 items-center gap-2" aria-label="ProdTrix — back to top of feed">
           <BrandLogo className="h-8 w-8 rounded-lg" />
-          <span className="hidden text-lg font-semibold tracking-tight md:inline">ProdTrix</span>
+          <span className="hidden font-serif text-xl font-normal tracking-tight md:inline">ProdTrix</span>
         </Link>
 
         <div className="mx-2 hidden min-w-0 flex-1 sm:block md:mx-6">

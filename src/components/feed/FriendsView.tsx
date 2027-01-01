@@ -24,10 +24,10 @@ export function FriendsView() {
   const totalPages = data?.pagination.totalPages ?? 1;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="w-full space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">People</h1>
+          <h1 className="font-serif text-2xl font-normal tracking-tight sm:text-3xl">People</h1>
           <p className="text-sm text-muted-foreground">
             Discover creators and learners to attach.
           </p>
@@ -44,7 +44,7 @@ export function FriendsView() {
             }}
             placeholder="Search people..."
             aria-label="Search people"
-            className="h-9 w-full rounded-full border border-border bg-background pl-9 pr-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+            className="h-9 w-full rounded-lg border border-border bg-card pl-9 pr-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
           />
         </label>
       </div>
@@ -64,17 +64,17 @@ export function FriendsView() {
           </button>
         </div>
       ) : isLoading ? (
-        <div className="space-y-3">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-20 animate-pulse rounded-xl bg-muted/40" aria-hidden />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="h-44 animate-pulse rounded-xl border border-border bg-muted/40" aria-hidden />
           ))}
         </div>
       ) : people.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
+        <div className="rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
           {trimmed ? `No people matching "${trimmed}".` : "No people found yet."}
         </div>
       ) : (
-        <ul className="space-y-3">
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {people.map((person) => {
             const name = [person.firstName, person.lastName].filter(Boolean).join(" ") || "User";
             const creator: FeedCreator = {
@@ -89,27 +89,40 @@ export function FriendsView() {
             return (
               <li
                 key={person.id}
-                className="flex items-center gap-3 rounded-xl border border-border bg-card p-4"
+                className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-card p-5 shadow-xs transition-shadow duration-150 hover:shadow-md"
               >
-                <Link href={`/feed/creator/${person.id}`} className="shrink-0">
-                  <CreatorAvatar creator={creator} size={44} />
-                </Link>
-                <div className="min-w-0 flex-1">
+                <div className="flex items-start gap-3">
+                  <Link href={`/feed/creator/${person.id}`} className="shrink-0">
+                    <CreatorAvatar creator={creator} size={48} />
+                  </Link>
+                  <div className="min-w-0 flex-1">
+                    <Link
+                      href={`/feed/creator/${person.id}`}
+                      className="block truncate text-sm font-semibold text-foreground hover:underline"
+                    >
+                      {name}
+                    </Link>
+                    <p className="truncate font-mono text-xs text-muted-foreground">@{creator.handle}</p>
+                    {person.bio && (
+                      <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                        {person.bio}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <div className="flex items-center justify-between border-t border-border/60 pt-3">
                   <Link
                     href={`/feed/creator/${person.id}`}
-                    className="block truncate text-sm font-semibold hover:underline"
+                    className="text-xs font-medium text-muted-foreground hover:text-foreground hover:underline"
                   >
-                    {name}
+                    View profile
                   </Link>
-                  {person.bio && (
-                    <p className="truncate text-xs text-muted-foreground">{person.bio}</p>
-                  )}
+                  <FollowButton
+                    creatorId={person.id}
+                    initialFollowing={person.isFollowing}
+                    className="shrink-0"
+                  />
                 </div>
-                <FollowButton
-                  creatorId={person.id}
-                  initialFollowing={person.isFollowing}
-                  className="shrink-0"
-                />
               </li>
             );
           })}
