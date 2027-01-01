@@ -1,24 +1,12 @@
 import { baseApi } from "@/services/baseApi";
 import type { Pagination } from "@/features/feed/feedApi";
-import type { FeedComment, FeedCreator, FeedNotification } from "@/interfaces/feed.interface";
+import type { FeedComment, FeedNotification } from "@/interfaces/feed.interface";
 
 const ROUTES = {
-  // Friends / Creators / Verification (legacy UI placeholders)
-  friends: "/friends",
-  friend: (id: string) => `/friends/${id}`,
-  friendAccept: (id: string) => `/friends/${id}/accept`,
-  friendDecline: (id: string) => `/friends/${id}/decline`,
-  friendRequest: (id: string) => `/friends/requests/${id}`,
-  creators: "/creators",
-  verification: "/verification",
-
   // Follows & People (Feed API Reference §4)
-  following: "/users/me/following",
   follow: (userId: string) => `/follows/${userId}`,
   followStatus: (userId: string) => `/follows/${userId}/status`,
   people: "/follows/people",
-  userFollowers: (userId: string) => `/users/${userId}/followers`,
-  userFollowing: (userId: string) => `/users/${userId}/following`,
 
   // Comments & Replies (Feed API Reference §3)
   comments: "/comments",
@@ -35,22 +23,6 @@ const ROUTES = {
   notificationDelete: (id: string) => `/notifications/${id}`,
 } as const;
 
-export interface FriendLists {
-  friends: string[];
-  incoming: string[];
-  sent: string[];
-}
-
-export type VerificationStatus = "none" | "submitted" | "approved" | "rejected";
-
-export interface VerificationInput {
-  name: string;
-  role: string;
-  institution: string;
-  portfolio: string;
-  why?: string;
-}
-
 export interface FollowStatus {
   userId: string;
   isFollowing: boolean;
@@ -64,19 +36,6 @@ export interface PersonSummary {
   avatarUrl: string | null;
   bio: string | null;
   isFollowing: boolean;
-}
-
-export interface FollowUserRow {
-  followedAt: string;
-  user: {
-    id: string;
-    firstName: string;
-    lastName: string;
-    role: string;
-    profile: { userId: string; avatarUrl: string | null; bio: string | null } | null;
-  };
-  isFollowing: boolean;
-  isOwner: boolean;
 }
 
 export interface PaginatedList<T> {
@@ -185,46 +144,10 @@ function mapNotification(raw: RawNotification): FeedNotification {
   };
 }
 
-// Defines social operations: friends, follows/people, comments/replies, notifications, creators, verification
+// Defines social operations: follows/people, comments/replies, notifications
 export const socialApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    // ── Friends ──────────────────────────────────────
-    getFriendLists: builder.query<FriendLists, void>({
-      query: () => ROUTES.friends,
-      providesTags: ["Friend"],
-    }),
-
-    sendFriendRequest: builder.mutation<FriendLists, string>({
-      query: (id) => ({ url: ROUTES.friend(id), method: "POST" }),
-      invalidatesTags: ["Friend"],
-    }),
-
-    acceptFriendRequest: builder.mutation<FriendLists, string>({
-      query: (id) => ({ url: ROUTES.friendAccept(id), method: "POST" }),
-      invalidatesTags: ["Friend"],
-    }),
-
-    declineFriendRequest: builder.mutation<FriendLists, string>({
-      query: (id) => ({ url: ROUTES.friendDecline(id), method: "POST" }),
-      invalidatesTags: ["Friend"],
-    }),
-
-    cancelFriendRequest: builder.mutation<FriendLists, string>({
-      query: (id) => ({ url: ROUTES.friendRequest(id), method: "DELETE" }),
-      invalidatesTags: ["Friend"],
-    }),
-
-    removeFriend: builder.mutation<FriendLists, string>({
-      query: (id) => ({ url: ROUTES.friend(id), method: "DELETE" }),
-      invalidatesTags: ["Friend"],
-    }),
-
     // ── Follows & People (§4) ────────────────────────
-    getFollowing: builder.query<string[], void>({
-      query: () => ROUTES.following,
-      providesTags: ["Follow"],
-    }),
-
     /** POST /follows/:userId follows, DELETE /follows/:userId unfollows. */
     toggleFollow: builder.mutation<
       { following?: string[]; followingId?: string; isFollowing: boolean },
@@ -268,34 +191,6 @@ export const socialApi = baseApi.injectEndpoints({
         params: { page: 1, limit: 10, ...(args ?? {}) },
       }),
       transformResponse: mapPaginated<PersonSummary>,
-      providesTags: ["Follow"],
-    }),
-
-    /** GET /users/:userId/followers?page=&limit= */
-    getFollowers: builder.query<
-      PaginatedList<FollowUserRow>,
-      { userId: string; page?: number; limit?: number }
-    >({
-      query: ({ userId, page = 1, limit = 10 }) => ({
-        url: ROUTES.userFollowers(userId),
-        method: "GET",
-        params: { page, limit },
-      }),
-      transformResponse: mapPaginated<FollowUserRow>,
-      providesTags: ["Follow"],
-    }),
-
-    /** GET /users/:userId/following?page=&limit= */
-    getUserFollowing: builder.query<
-      PaginatedList<FollowUserRow>,
-      { userId: string; page?: number; limit?: number }
-    >({
-      query: ({ userId, page = 1, limit = 10 }) => ({
-        url: ROUTES.userFollowing(userId),
-        method: "GET",
-        params: { page, limit },
-      }),
-      transformResponse: mapPaginated<FollowUserRow>,
       providesTags: ["Follow"],
     }),
 
@@ -427,41 +322,13 @@ export const socialApi = baseApi.injectEndpoints({
       query: (id) => ({ url: ROUTES.notificationDelete(id), method: "DELETE" }),
       invalidatesTags: ["Notification"],
     }),
-
-    // ── Creators & Verification ──────────────────────
-    getCreators: builder.query<FeedCreator[], void>({
-      query: () => ROUTES.creators,
-      providesTags: (result) =>
-        result
-          ? [...result.map(({ id }) => ({ type: "Creator" as const, id })), "Creator"]
-          : ["Creator"],
-    }),
-
-    getVerification: builder.query<VerificationStatus, void>({
-      query: () => ROUTES.verification,
-      providesTags: ["Verification"],
-    }),
-
-    submitVerification: builder.mutation<VerificationStatus, VerificationInput>({
-      query: (body) => ({ url: ROUTES.verification, method: "POST", body }),
-      invalidatesTags: ["Verification"],
-    }),
   }),
 });
 
 export const {
-  useGetFriendListsQuery,
-  useSendFriendRequestMutation,
-  useAcceptFriendRequestMutation,
-  useDeclineFriendRequestMutation,
-  useCancelFriendRequestMutation,
-  useRemoveFriendMutation,
-  useGetFollowingQuery,
   useToggleFollowMutation,
   useGetFollowStatusQuery,
   useGetPeopleQuery,
-  useGetFollowersQuery,
-  useGetUserFollowingQuery,
   useGetPostCommentsQuery,
   useGetCommentRepliesQuery,
   useAddCommentMutation,
@@ -472,7 +339,4 @@ export const {
   useMarkNotificationReadMutation,
   useMarkAllNotificationsReadMutation,
   useDeleteNotificationMutation,
-  useGetCreatorsQuery,
-  useGetVerificationQuery,
-  useSubmitVerificationMutation,
 } = socialApi;

@@ -9,6 +9,11 @@ import { toast } from "sonner";
 import type { FeedPost } from "@/interfaces/feed.interface";
 import { creatorHref, filtersToQuery, relativeTime } from "@/lib/feed/utils";
 import { cn } from "@/lib/utils";
+import {
+  useGetSavedPostsQuery,
+  useSavePostMutation,
+  useUnsavePostMutation,
+} from "@/features/posts/postsApi";
 import { usePostComments } from "@/lib/feed/use-posts";
 import { useCreator, useCurrentUserId } from "@/lib/feed/use-creators";
 import { PostAttachments } from "@/components/profile/PostAttachments";
@@ -27,7 +32,10 @@ export function PostCard({ post }: { post: FeedPost }) {
   const router = useRouter();
   const creator = useCreator(post.creatorId) ?? post.author;
   const currentUserId = useCurrentUserId();
-  const [isSaved, setIsSaved] = useState(Boolean(post.savedAt));
+  const { data: savedPosts } = useGetSavedPostsQuery();
+  const [savePost, { isLoading: saving }] = useSavePostMutation();
+  const [unsavePost, { isLoading: unsaving }] = useUnsavePostMutation();
+  const isSaved = Boolean(post.savedAt) || Boolean(savedPosts?.some((s) => s.postId === post.id));
   const [shareOpen, setShareOpen] = useState(false);
   const [insightsOpen, setInsightsOpen] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
@@ -37,15 +45,20 @@ export function PostCard({ post }: { post: FeedPost }) {
 
   const contentHref = `/feed/content/${post.id}`;
 
-  const onSave = () => {
-    const next = !isSaved;
-    setIsSaved(next);
-    if (next) {
-      toast.success("Post saved", {
-        action: { label: "View", onClick: () => router.push("/feed/saved") },
-      });
-    } else {
-      toast("Removed from Saved");
+  const onSave = async () => {
+    if (saving || unsaving) return;
+    try {
+      if (isSaved) {
+        await unsavePost(post.id).unwrap();
+        toast("Removed from Saved");
+      } else {
+        await savePost(post.id).unwrap();
+        toast.success("Post saved", {
+          action: { label: "View", onClick: () => router.push("/feed/saved") },
+        });
+      }
+    } catch {
+      toast.error(isSaved ? "Couldn't remove saved post" : "Couldn't save post");
     }
   };
 

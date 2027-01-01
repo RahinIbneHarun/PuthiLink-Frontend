@@ -10,9 +10,8 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import type { FeedPost } from "@/interfaces/feed.interface";
-import { useGetFriendListsQuery, useGetFollowingQuery } from "@/features/social/socialApi";
-import { useCreatorMap } from "@/lib/feed/use-creators";
+import type { FeedCreator, FeedPost } from "@/interfaces/feed.interface";
+import { useGetFeedQuery } from "@/features/feed/feedApi";
 import { cn } from "@/lib/utils";
 import { CreatorAvatar } from "./CreatorAvatar";
 
@@ -60,16 +59,26 @@ export function ShareDialog({
   const [dmOpen, setDmOpen] = useState(false);
   const [recipient, setRecipient] = useState<string | null>(null);
   const [note, setNote] = useState("");
-  const { data: following } = useGetFollowingQuery();
-  const { data: friendLists } = useGetFriendListsQuery();
-  const creatorById = useCreatorMap();
-  const contacts = useMemo(
-    () =>
-      Array.from(new Set([...(friendLists?.friends ?? []), ...(following ?? [])]))
-        .map((id) => creatorById.get(id))
-        .filter(Boolean),
-    [friendLists, following, creatorById],
-  );
+  const { data: feedPage } = useGetFeedQuery({ page: 1 });
+  const contacts = useMemo<FeedCreator[]>(() => {
+    const byId = new Map<string, FeedCreator>();
+    for (const item of feedPage?.items ?? []) {
+      const a = item.author;
+      if (a.isFollowing && !byId.has(a.id)) {
+        const name = `${a.firstName} ${a.lastName}`.trim() || "Unknown";
+        byId.set(a.id, {
+          id: a.id,
+          name,
+          handle: name.toLowerCase().replace(/[^a-z0-9]+/g, "") || a.id.slice(0, 8),
+          avatarUrl: a.avatarUrl ?? undefined,
+          headline: "",
+          verified: false,
+          isFollowing: true,
+        });
+      }
+    }
+    return Array.from(byId.values());
+  }, [feedPage]);
 
   const item = toShareItem(post);
   const url = typeof window === "undefined" ? "" : postUrl(item);
@@ -107,7 +116,7 @@ export function ShareDialog({
   };
 
   const sendDm = () => {
-    const to = recipient ? creatorById.get(recipient) : undefined;
+    const to = recipient ? contacts.find((c) => c.id === recipient) : undefined;
     if (!to) return;
     toast.success(`Sent to ${to.name}`);
     setDmOpen(false);

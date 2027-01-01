@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Calendar, Clock, Home, MapPin, Pencil, Sparkles, UserRound } from "lucide-react";
+import { Calendar, Clock, Home, MapPin, Pencil, Sparkles } from "lucide-react";
 import { CreatorAvatar } from "@/components/feed/CreatorAvatar";
 import { FeedIcon } from "@/components/feed/FeedIcon";
 import { FollowButton } from "@/components/feed/FollowButton";
@@ -12,12 +12,7 @@ import { AttachmentThumb } from "@/components/profile/PostAttachments";
 import { ActivityDashboardCard } from "@/components/profile/ProfileDashboard";
 import { useGetFeedQuery } from "@/features/feed/feedApi";
 import { useGetProfileQuery } from "@/features/profile/profileApi";
-import {
-  type FollowUserRow,
-  useGetFollowersQuery,
-  useGetFollowStatusQuery,
-  useGetUserFollowingQuery,
-} from "@/features/social/socialApi";
+import { useGetFollowStatusQuery } from "@/features/social/socialApi";
 import type { FeedCreator, PostAttachment } from "@/interfaces/feed.interface";
 import { feedItemToFeedPost } from "@/lib/feed/adapters";
 import { useCurrentUserId } from "@/lib/feed/use-creators";
@@ -45,13 +40,6 @@ export function CreatorProfile({ id }: { id: string }) {
   const { data: followStatus } = useGetFollowStatusQuery(id, {
     refetchOnMountOrArgChange: true,
   });
-  const [attachedLimit, setAttachedLimit] = useState(6);
-  const { data: followersData } = useGetFollowersQuery({ userId: id, page: 1, limit: 1 });
-  const {
-    data: followingData,
-    isLoading: followingLoading,
-    isError: followingError,
-  } = useGetUserFollowingQuery({ userId: id, page: 1, limit: attachedLimit });
   const { data: feedPage } = useGetFeedQuery({ page: 1, limit: 50 });
 
   const creatorId = profile?.id || id;
@@ -155,10 +143,6 @@ export function CreatorProfile({ id }: { id: string }) {
     isFollowing: followStatus?.isFollowing,
   };
 
-  const followerCount = followersData?.pagination.total ?? 0;
-  const followingCount = followingData?.pagination.total ?? 0;
-  const followingRows = followingData?.items ?? [];
-
   const infoRows = [
     profile.field ? { icon: Sparkles, label: "Field", value: profile.field } : null,
     profile.currentLocation ? { icon: MapPin, label: "Lives in", value: profile.currentLocation } : null,
@@ -217,7 +201,6 @@ export function CreatorProfile({ id }: { id: string }) {
               </h1>
               <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
               <p className="mt-1 min-h-5 text-sm font-medium text-foreground/85">
-                {followerCount} {followerCount === 1 ? "follower" : "followers"} · {followingCount} attached ·{" "}
                 {posts.length} {posts.length === 1 ? "post" : "posts"}
               </p>
             </div>
@@ -289,8 +272,6 @@ export function CreatorProfile({ id }: { id: string }) {
               cards={[
                 { label: "Posts", value: posts.length },
                 { label: "Reactions", value: totalReactions },
-                { label: "Followers", value: followerCount },
-                { label: "Attached", value: followingCount },
               ]}
               weeklyActivity={weeklyActivity}
             />
@@ -307,17 +288,6 @@ export function CreatorProfile({ id }: { id: string }) {
                 </div>
               )}
             </section>
-
-            <PeopleGridCard
-              title="Attached"
-              count={followingCount}
-              rows={followingRows}
-              isLoading={followingLoading}
-              isError={followingError}
-              emptyText="Not attached to anyone yet."
-              expanded={attachedLimit > 6}
-              onToggleExpand={() => setAttachedLimit((l) => (l > 6 ? 6 : 30))}
-            />
           </aside>
 
           {/* Main posts column */}
@@ -357,94 +327,5 @@ export function CreatorProfile({ id }: { id: string }) {
         </section>
       )}
     </div>
-  );
-}
-
-function PeopleGridCard({
-  title,
-  count,
-  rows,
-  isLoading,
-  isError,
-  emptyText,
-  expanded,
-  onToggleExpand,
-}: {
-  title: string;
-  count: number;
-  rows: FollowUserRow[];
-  isLoading: boolean;
-  isError: boolean;
-  emptyText: string;
-  expanded: boolean;
-  onToggleExpand: () => void;
-}) {
-  return (
-    <section className="theme-card space-y-3 p-5">
-      <div className="flex items-baseline justify-between gap-2">
-        <h2 className="text-base font-semibold text-foreground">{title}</h2>
-        <span className="text-xs text-muted-foreground">{count}</span>
-      </div>
-      {isLoading ? (
-        <div className="grid grid-cols-3 gap-3" aria-busy="true">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="aspect-square animate-pulse rounded-xl bg-muted" />
-          ))}
-        </div>
-      ) : isError ? (
-        <p className="text-sm text-muted-foreground">Couldn&apos;t load list.</p>
-      ) : rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{emptyText}</p>
-      ) : (
-        <>
-          <ul className="grid grid-cols-3 gap-3">
-            {rows.map((row) => {
-              const name = [row.user.firstName, row.user.lastName].filter(Boolean).join(" ") || "User";
-              return (
-                <li key={row.user.id} className="flex flex-col items-center gap-1.5">
-                  <Link href={`/feed/creator/${row.user.id}`} className="group block w-full space-y-1 text-center">
-                    <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-muted">
-                      {row.user.profile?.avatarUrl ? (
-                        <Image
-                          src={row.user.profile.avatarUrl}
-                          alt={name}
-                          fill
-                          unoptimized
-                          sizes="120px"
-                          className="object-cover transition-transform group-hover:scale-105"
-                        />
-                      ) : (
-                        <div className="flex size-full items-center justify-center text-muted-foreground">
-                          <UserRound className="h-6 w-6" />
-                        </div>
-                      )}
-                    </div>
-                    <p className="truncate text-xs font-medium text-foreground group-hover:underline">{name}</p>
-                  </Link>
-                  {row.isOwner ? (
-                    <span className="text-[11px] text-muted-foreground">You</span>
-                  ) : (
-                    <FollowButton
-                      creatorId={row.user.id}
-                      initialFollowing={row.isFollowing}
-                      className="h-6 px-2.5 text-[11px]"
-                    />
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-          {count > 6 && (
-            <button
-              type="button"
-              onClick={onToggleExpand}
-              className="text-xs font-semibold text-muted-foreground hover:text-foreground hover:underline"
-            >
-              {expanded ? "Show less" : `Show all ${count}`}
-            </button>
-          )}
-        </>
-      )}
-    </section>
   );
 }

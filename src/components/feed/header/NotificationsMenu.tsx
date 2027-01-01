@@ -103,7 +103,6 @@ export function NotificationsMenu() {
                     markNotificationRead(n.id);
                     setOpen(false);
                     if (n.postId) router.push(`/feed/content/${n.postId}`);
-                    else if (n.kind === "system") router.push("/feed/verify");
                     else if (n.actorId) router.push(`/feed/creator/${n.actorId}`);
                   }}
                   className={cn(

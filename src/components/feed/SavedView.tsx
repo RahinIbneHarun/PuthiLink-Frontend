@@ -7,7 +7,10 @@ import { toast } from "sonner";
 import { FeedIcon } from "@/components/feed/FeedIcon";
 import { PageHeading } from "@/components/feed/PageHeading";
 import { PostCard } from "@/components/feed/PostCard";
+import { useGetFeedQuery } from "@/features/feed/feedApi";
+import { useGetSavedPostsQuery, useUnsavePostMutation } from "@/features/posts/postsApi";
 import type { SavedFeedPost } from "@/interfaces/feed.interface";
+import { feedItemToFeedPost } from "@/lib/feed/adapters";
 import { useCreatorMap } from "@/lib/feed/use-creators";
 import { cn } from "@/lib/utils";
 
@@ -22,22 +25,45 @@ const SORTS: { value: Sort; label: string }[] = [
 const totalReactions = (p: SavedFeedPost) => Object.values(p.reactions).reduce((a, b) => a + b, 0);
 
 export function SavedView() {
-  const [savedPosts, setSavedPosts] = useState<SavedFeedPost[]>([]);
-  const clearSaved = () => ({
-    unwrap: async () => {
-      setSavedPosts([]);
-    },
-  });
+  const {
+    data: savedRows,
+    isLoading: savedLoading,
+    isError: savedError,
+    refetch: refetchSaved,
+  } = useGetSavedPostsQuery();
+  const {
+    data: feedPage,
+    isLoading: feedLoading,
+    isError: feedError,
+    refetch: refetchFeed,
+  } = useGetFeedQuery({ page: 1, limit: 50 });
+  const [unsavePost] = useUnsavePostMutation();
   const creatorById = useCreatorMap();
   const [query, setQuery] = useState("");
   const [subject, setSubject] = useState("");
   const [sort, setSort] = useState<Sort>("saved");
 
-  // Every saved post, newest save first.
-  const all = useMemo(
-    () => [...savedPosts].sort((a, b) => b.savedAt.localeCompare(a.savedAt)),
-    [savedPosts],
-  );
+  const isLoading = savedLoading || feedLoading;
+  const isError = savedError || feedError;
+  const refetch = () => {
+    void refetchSaved();
+    void refetchFeed();
+  };
+
+  // Join saved `{ postId, savedAt }` entries with feed items, newest save first.
+  const all = useMemo<SavedFeedPost[]>(() => {
+    const byId = new Map(
+      (feedPage?.items ?? []).map((item) => [item.id, feedItemToFeedPost(item)]),
+    );
+    return (savedRows ?? [])
+      .map((row): SavedFeedPost | null => {
+        const post = byId.get(row.postId);
+        if (!post) return null;
+        return { ...post, savedAt: row.savedAt };
+      })
+      .filter((p): p is SavedFeedPost => p !== null)
+      .sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+  }, [savedRows, feedPage]);
 
   const subjects = useMemo(() => Array.from(new Set(all.map((p) => p.subject))).sort(), [all]);
 
@@ -56,7 +82,7 @@ export function SavedView() {
 
   const clearAll = async () => {
     try {
-      await clearSaved().unwrap();
+      await Promise.all(all.map((p) => unsavePost(p.id).unwrap()));
     } catch {
       toast.error("Couldn't clear your saved posts");
       return;
@@ -84,7 +110,25 @@ export function SavedView() {
         )}
       </div>
 
-      {all.length === 0 ? (
+      {isError ? (
+        <div className="rounded-2xl border border-dashed border-border p-12 text-center">
+          <p className="font-semibold">Couldn&apos;t load saved posts</p>
+          <p className="mt-1 text-sm text-muted-foreground">Check your connection and try again.</p>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="mt-4 inline-flex h-9 items-center rounded-full border border-border px-4 text-sm font-medium hover:bg-muted"
+          >
+            Retry
+          </button>
+        </div>
+      ) : isLoading ? (
+        <div className="space-y-4">
+          {[0, 1].map((i) => (
+            <div key={i} className="h-64 animate-pulse rounded-2xl border border-border bg-muted/40" />
+          ))}
+        </div>
+      ) : all.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border p-12 text-center">
           <p className="font-semibold">Nothing saved yet</p>
           <p className="mt-1 text-sm text-muted-foreground">

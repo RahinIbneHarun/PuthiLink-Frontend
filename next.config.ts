@@ -21,10 +21,13 @@ const nextConfig: NextConfig = {
   },
   reactCompiler: true,
   async rewrites() {
+    const apiDestination = backendApiBaseUrl.endsWith("/api")
+      ? backendApiBaseUrl
+      : `${backendApiBaseUrl}/api`;
     return [
       {
         source: "/api/:path*",
-        destination: `${backendApiBaseUrl}/:path*`,
+        destination: `${apiDestination}/:path*`,
       },
     ];
   },

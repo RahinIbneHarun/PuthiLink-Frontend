@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { feedApi } from "@/features/feed/feedApi";
 import { incrementNewPosts } from "@/features/feed/feedUiSlice";
 import { socialApi } from "@/features/social/socialApi";
 import { useAppDispatch, useAppStore } from "@/hooks/redux";
@@ -32,9 +33,17 @@ export function useFollowingStream() {
   useEffect(() => {
     if (typeof window === "undefined") return;
 
+    const followedIds = () => {
+      const { data } = feedApi.endpoints.getFeed.select({ page: 1 })(store.getState());
+      const ids = new Set<string>();
+      for (const item of data?.items ?? []) {
+        if (item.author.isFollowing) ids.add(item.author.id);
+      }
+      return Array.from(ids);
+    };
+
     const handle = ({ creatorId, postId }: NewPostEvent) => {
-      const { data: following } = socialApi.endpoints.getFollowing.select()(store.getState());
-      if (!following?.includes(creatorId)) return;
+      if (!followedIds().includes(creatorId)) return;
       dispatch(incrementNewPosts(creatorId));
       // Server owns notifications — refetch them instead of crafting client copies.
       dispatch(socialApi.util.invalidateTags(["Notification"]));
@@ -45,8 +54,8 @@ export function useFollowingStream() {
     const startDemo = () => {
       if (process.env.NODE_ENV === "production" || demoTimer) return;
       demoTimer = window.setInterval(() => {
-        const { data: following } = socialApi.endpoints.getFollowing.select()(store.getState());
-        if (!following?.length) return;
+        const following = followedIds();
+        if (!following.length) return;
         handle({ creatorId: following[Math.floor(Math.random() * following.length)] });
       }, DEMO_INTERVAL_MS);
     };

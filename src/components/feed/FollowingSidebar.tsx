@@ -4,11 +4,10 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { BadgeCheck, Bookmark, Home, Radio } from "lucide-react";
 import { clearNewPosts } from "@/features/feed/feedUiSlice";
-import { useGetUserFollowingQuery } from "@/features/social/socialApi";
+import { useGetFeedQuery } from "@/features/feed/feedApi";
 import type { FeedCreator } from "@/interfaces/feed.interface";
 import { useAppDispatch, useAppSelector } from "@/hooks/redux";
 import { cn } from "@/lib/utils";
-import { useCurrentUserId } from "@/lib/feed/use-creators";
 import { CreatorAvatar } from "./CreatorAvatar";
 
 /** Desktop-only (≥1024px) list of followed creators with live "[X] new posts" pills. */
@@ -17,28 +16,29 @@ export function FollowingSidebar() {
   const params = useSearchParams();
   const activeCreator = params.get("creator");
   const dispatch = useAppDispatch();
-  const currentUserId = useCurrentUserId();
-  const { data: followingPage } = useGetUserFollowingQuery(
-    { userId: currentUserId, page: 1, limit: 50 },
-    { skip: !currentUserId },
-  );
+  const { data: feedPage } = useGetFeedQuery({ page: 1 });
   const counts = useAppSelector((s) => s.feedUi.newPostCounts);
   const savedCount = 0;
 
-  const creators: FeedCreator[] = (followingPage?.items ?? [])
-    .map(({ user }) => {
-      const name = `${user.firstName} ${user.lastName}`.trim() || "Unknown";
-      const handle = name.toLowerCase().replace(/[^a-z0-9]+/g, "") || user.id.slice(0, 8);
-      return {
-        id: user.id,
-        name,
-        handle,
-        avatarUrl: user.profile?.avatarUrl ?? undefined,
-        headline: user.profile?.bio ?? "",
-        verified: false,
-      };
-    })
-    .sort((a, b) => (counts[b.id] ?? 0) - (counts[a.id] ?? 0));
+  const seen = new Set<string>();
+  const creators: FeedCreator[] = [];
+  for (const item of feedPage?.items ?? []) {
+    const a = item.author;
+    if (!a.isFollowing || seen.has(a.id)) continue;
+    seen.add(a.id);
+    const name = `${a.firstName} ${a.lastName}`.trim() || "Unknown";
+    const handle = name.toLowerCase().replace(/[^a-z0-9]+/g, "") || a.id.slice(0, 8);
+    creators.push({
+      id: a.id,
+      name,
+      handle,
+      avatarUrl: a.avatarUrl ?? undefined,
+      headline: "",
+      verified: false,
+      isFollowing: true,
+    });
+  }
+  creators.sort((a, b) => (counts[b.id] ?? 0) - (counts[a.id] ?? 0));
 
   const open = (id: string) => {
     dispatch(clearNewPosts(id));

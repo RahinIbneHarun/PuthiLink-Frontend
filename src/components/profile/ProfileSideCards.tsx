@@ -5,7 +5,7 @@ import Link from "next/link";
 import { BadgeCheck, Briefcase, Gauge, Mail } from "lucide-react";
 import { AttachmentThumb } from "@/components/profile/PostAttachments";
 import { CreatorAvatar } from "@/components/feed/CreatorAvatar";
-import { useGetFriendListsQuery } from "@/features/social/socialApi";
+import { useGetFeedQuery } from "@/features/feed/feedApi";
 import type { FeedCreator } from "@/interfaces/feed.interface";
 import { attachmentKind } from "@/lib/profile/attachments";
 import { useCreatorMap } from "@/lib/feed/use-creators";
@@ -84,12 +84,30 @@ export function ProfilePhotos() {
 
 /** Your friends, shown as a small grid with a link to the full Friends page. */
 export function ProfileFriends() {
-  const { data: friendLists, isLoading, isError } = useGetFriendListsQuery();
+  const { data: feedPage, isLoading, isError } = useGetFeedQuery({ page: 1 });
   const creatorById = useCreatorMap();
-  const friends = (friendLists?.friends ?? [])
-    .map((id) => creatorById.get(id))
-    .filter((c): c is FeedCreator => Boolean(c));
-  const loading = isLoading && !friendLists;
+  const seen = new Set<string>();
+  const friends: FeedCreator[] = [];
+  for (const item of feedPage?.items ?? []) {
+    if (!item.author.isFollowing || seen.has(item.author.id)) continue;
+    seen.add(item.author.id);
+    const mapped = creatorById.get(item.author.id);
+    if (mapped) {
+      friends.push(mapped);
+    } else {
+      const name = `${item.author.firstName} ${item.author.lastName}`.trim() || "Unknown";
+      friends.push({
+        id: item.author.id,
+        name,
+        handle: name.toLowerCase().replace(/[^a-z0-9]+/g, "") || item.author.id.slice(0, 8),
+        avatarUrl: item.author.avatarUrl ?? undefined,
+        headline: "",
+        verified: false,
+        isFollowing: true,
+      });
+    }
+  }
+  const loading = isLoading && !feedPage;
 
   return (
     <section className="theme-card space-y-3 p-5">

@@ -5,12 +5,11 @@ import { RotateCcw, Settings } from "lucide-react";
 import { toast } from "sonner";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { PageHeading } from "@/components/feed/PageHeading";
-import { resetFeedPreferences, setBirthdayReminders } from "@/features/feed/feedUiSlice";
+import { resetFeedPreferences } from "@/features/feed/feedUiSlice";
 import { useAppDispatch, useAppSelector } from "@/hooks/redux";
 
 export function SettingsView() {
   const dispatch = useAppDispatch();
-  const birthdayReminders = useAppSelector((s) => s.feedUi.birthdayReminders);
   const hiddenCount = useAppSelector((s) => s.feedUi.hidden.length);
 
   const resetPreferences = () => {
@@ -25,13 +24,6 @@ export function SettingsView() {
       <div className="divide-y divide-border rounded-2xl border border-border bg-card">
         <Row title="Appearance" description="Switch between light and dark mode.">
           <ThemeToggle />
-        </Row>
-        <Row title="Birthday reminders" description="Get reminded about birthdays of friends and creators you attach.">
-          <Switch
-            checked={birthdayReminders}
-            onChange={(v) => dispatch(setBirthdayReminders(v))}
-            label="Birthday reminders"
-          />
         </Row>
         <Row
           title="Feed preferences"
@@ -64,22 +56,5 @@ function Row({ title, description, children }: { title: string; description: str
       </div>
       {children}
     </div>
-  );
-}
-
-function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      onClick={() => onChange(!checked)}
-      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${checked ? "bg-primary" : "bg-muted-foreground/30"}`}
-    >
-      <span
-        className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-transform ${checked ? "translate-x-[22px]" : "translate-x-0.5"}`}
-      />
-    </button>
   );
 }

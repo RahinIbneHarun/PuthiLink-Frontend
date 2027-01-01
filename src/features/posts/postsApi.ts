@@ -3,7 +3,9 @@ import type { FeedReaction, Pagination } from "@/features/feed/feedApi";
 
 const ROUTES = {
   posts: "/posts",
+  savedPosts: "/posts/saved",
   post: (id: string) => `/posts/${id}`,
+  savePost: (id: string) => `/posts/${id}/save`,
   updatePost: (id: string) => `/posts/update/${id}`,
   react: (id: string) => `/reactions/post/${id}`,
 
@@ -50,6 +52,38 @@ export interface ReactionResult {
   reactionCount: number;
   reactionCounts: Record<FeedReaction, number>;
   myReaction: FeedReaction | null;
+}
+
+export interface SavedPostRow {
+  postId: string;
+  savedAt: string;
+}
+
+type RawSavedRow = {
+  postId?: string;
+  post_id?: string;
+  id?: string;
+  savedAt?: string;
+  saved_at?: string;
+};
+
+function mapSavedPosts(raw: unknown): SavedPostRow[] {
+  const arr: RawSavedRow[] = Array.isArray(raw)
+    ? (raw as RawSavedRow[])
+    : raw && typeof raw === "object" && "data" in raw && Array.isArray((raw as { data: unknown }).data)
+      ? ((raw as { data: RawSavedRow[] }).data)
+      : [];
+
+  return arr
+    .map((entry): SavedPostRow | null => {
+      const postId = entry.postId ?? entry.post_id ?? entry.id;
+      if (!postId) return null;
+      return {
+        postId: String(postId),
+        savedAt: entry.savedAt ?? entry.saved_at ?? new Date().toISOString(),
+      };
+    })
+    .filter((item): item is SavedPostRow => item !== null);
 }
 
 interface MessageResponse {
@@ -231,6 +265,34 @@ export const postsApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ["Post"],
     }),
+
+    /** GET /posts/saved — current user's saved posts. */
+    getSavedPosts: builder.query<SavedPostRow[], void>({
+      query: () => ({
+        url: ROUTES.savedPosts,
+        method: "GET",
+      }),
+      transformResponse: mapSavedPosts,
+      providesTags: ["Saved"],
+    }),
+
+    /** POST /posts/:id/save — save a post. */
+    savePost: builder.mutation<MessageResponse, string>({
+      query: (postId) => ({
+        url: ROUTES.savePost(postId),
+        method: "POST",
+      }),
+      invalidatesTags: ["Saved", "Post"],
+    }),
+
+    /** DELETE /posts/:id/save — remove a saved post. */
+    unsavePost: builder.mutation<MessageResponse, string>({
+      query: (postId) => ({
+        url: ROUTES.savePost(postId),
+        method: "DELETE",
+      }),
+      invalidatesTags: ["Saved", "Post"],
+    }),
   }),
 });
 
@@ -246,4 +308,7 @@ export const {
   useGetAllMediaQuery,
   useUpdateMediaMutation,
   useDeleteMediaMutation,
+  useGetSavedPostsQuery,
+  useSavePostMutation,
+  useUnsavePostMutation,
 } = postsApi;

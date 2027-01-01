@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Cake,
   ChevronRight,
   LifeBuoy,
   LogOut,
@@ -22,19 +21,13 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { useGetFriendListsQuery, useGetVerificationQuery } from "@/features/social/socialApi";
-import { useTodaysBirthdays } from "@/lib/feed/use-birthdays";
 import { FeedIcon } from "../FeedIcon";
 import { HeaderIconButton } from "./HeaderIconButton";
 
 export function SystemDrawer() {
   const router = useRouter();
   const [logout] = useLogoutMutation();
-  const { data: verification } = useGetVerificationQuery();
-  const { data: friendLists } = useGetFriendListsQuery();
-  const birthdays = useTodaysBirthdays();
   const savedCount = 0;
-  const incomingCount = friendLists?.incoming.length ?? 0;
 
   const links: { href: string; label: string; icon: React.ReactNode; meta?: string | number }[] = [
     { href: "/admin/profile", label: "Profile", icon: <User className="size-[18px]" /> },
@@ -47,25 +40,12 @@ export function SystemDrawer() {
     },
     {
       href: "/feed/friends",
-      label: "Friends",
+      label: "People",
       icon: <FeedIcon name="people" className="size-[18px]" />,
-      meta: incomingCount || undefined,
     },
     { href: "/feed/help", label: "Help", icon: <FeedIcon name="question-mark" className="size-[18px]" /> },
     { href: "/support", label: "Support / Contact Us", icon: <LifeBuoy className="size-[18px]" /> },
-    {
-      href: "/feed/birthdays",
-      label: "Birthday reminders",
-      icon: <Cake className="size-[18px]" />,
-      meta: birthdays.length ? `${birthdays.length} today` : undefined,
-    },
     { href: "/feed/terms", label: "Terms & Policies", icon: <FeedIcon name="newspaper" className="size-[18px]" /> },
-    {
-      href: "/feed/verify",
-      label: "Verify Account",
-      icon: <FeedIcon name="approved" className="size-[18px]" />,
-      meta: verification === "submitted" ? "In review" : undefined,
-    },
   ];
 
   return (

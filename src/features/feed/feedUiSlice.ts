@@ -10,7 +10,6 @@ export interface FeedUiState {
   hidden: string[];
   topicAffinity: Record<string, number>;
   creatorAffinity: Record<string, number>;
-  birthdayReminders: boolean;
   /** "[X] new posts" pills bumped by the SSE stream, cleared when opened. */
   newPostCounts: Record<string, number>;
 }
@@ -19,7 +18,6 @@ const initialState: FeedUiState = {
   hidden: [],
   topicAffinity: {},
   creatorAffinity: {},
-  birthdayReminders: true,
   newPostCounts: {},
 };
 
@@ -50,9 +48,6 @@ const feedUiSlice = createSlice({
       state.topicAffinity[topic] = (state.topicAffinity[topic] ?? 0) + 1;
       state.creatorAffinity[creatorId] = (state.creatorAffinity[creatorId] ?? 0) + 1;
     },
-    setBirthdayReminders(state, action: PayloadAction<boolean>) {
-      state.birthdayReminders = action.payload;
-    },
     incrementNewPosts(state, action: PayloadAction<string>) {
       state.newPostCounts[action.payload] = (state.newPostCounts[action.payload] ?? 0) + 1;
     },
@@ -72,7 +67,6 @@ export const {
   markInterested,
   markNotInterested,
   undoNotInterested,
-  setBirthdayReminders,
   incrementNewPosts,
   clearNewPosts,
   resetFeedPreferences,

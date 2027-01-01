@@ -15,8 +15,12 @@ function getErrorMessage(error: unknown): string {
   if (typeof error === "object" && error !== null && "data" in error) {
     const data = error.data;
     if (typeof data === "string") return data;
-    if (typeof data === "object" && data !== null && "message" in data && typeof data.message === "string") {
-      return data.message;
+    if (typeof data === "object" && data !== null && "message" in data) {
+      if (typeof data.message === "string") return data.message;
+      if (Array.isArray(data.message)) {
+        const msgs = data.message.filter((m): m is string => typeof m === "string");
+        if (msgs.length > 0) return msgs.join(". ");
+      }
     }
   }
   return "Request failed. Please try again.";
@@ -49,10 +53,12 @@ function EmailFlowForm({ kind }: { kind: Kind }) {
             : await verifyEmail({ token }).unwrap();
 
       setMessage(
-        kind === "forgot"
-          ? "A password reset link is sent on your email."
-          : result.message || "Done. Check your email for the next step.",
+        result.message ||
+          (kind === "forgot"
+            ? "If the account exists, a password reset email has been sent."
+            : "Done. Check your email for the next step."),
       );
+      if (kind === "reset") setPassword("");
     } catch (cause) {
       setError(getErrorMessage(cause));
     } finally {
@@ -85,6 +91,11 @@ function EmailFlowForm({ kind }: { kind: Kind }) {
               <label className="block space-y-2 text-sm font-medium">Email address<input required type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className="w-full rounded-xl border border-border bg-background px-4 py-3" /></label>
             ) : (
               <label className="block space-y-2 text-sm font-medium">New password<input required minLength={8} type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} className="w-full rounded-xl border border-border bg-background px-4 py-3" /></label>
+            )}
+            {kind === "reset" && !token && (
+              <p role="alert" className="text-sm text-destructive">
+                This password reset link is missing its token.
+              </p>
             )}
             {message && <p role="status" className="text-sm text-green-600">{message}</p>}
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

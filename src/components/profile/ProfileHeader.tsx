@@ -4,7 +4,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { Camera, Loader2, Pencil } from "lucide-react";
 import { toast } from "sonner";
-import { useGetFriendListsQuery } from "@/features/social/socialApi";
 import { useUploadAvatarMutation, useUploadCoverMutation } from "@/features/profile/profileApi";
 import { useMyPosts, useMyProfile } from "@/lib/profile/use-profile";
 import { cn } from "@/lib/utils";
@@ -81,10 +80,8 @@ export function ProfileHeader({
 }) {
   const { profile, isError, isUnauthorized, refetch } = useMyProfile();
   const { posts } = useMyPosts();
-  const { data: friendLists } = useGetFriendListsQuery();
   const [uploadAvatar, { isLoading: avatarBusy }] = useUploadAvatarMutation();
   const [uploadCover, { isLoading: coverBusy }] = useUploadCoverMutation();
-  const friends = friendLists?.friends.length ?? 0;
 
   if (isError) return <ProfileError unauthorized={isUnauthorized} onRetry={refetch} />;
   if (!profile) {
@@ -143,10 +140,7 @@ export function ProfileHeader({
               <span className="font-medium text-emerald-500 dark:text-emerald-400">{profile.completion}% complete</span>
             </p>
             <p className="mt-1 min-h-5 text-sm font-medium text-foreground/85">
-              <Link href="/feed/friends" className="hover:underline">
-                {friends} {friends === 1 ? "friend" : "friends"}
-              </Link>{" "}
-              · {posts.length} {posts.length === 1 ? "post" : "posts"}
+              {posts.length} {posts.length === 1 ? "post" : "posts"}
             </p>
           </div>
 
