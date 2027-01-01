@@ -9,7 +9,7 @@ import { LeftSidebar } from "./LeftSidebar";
 import { RightSidebar } from "./RightSidebar";
 
 /** Pages that get their own full page: header only, no left or right side rails. */
-const STANDALONE_ROUTES = ["/feed/saved"];
+const STANDALONE_ROUTES = ["/feed/saved", "/feed/create"];
 const STANDALONE_PREFIXES = ["/feed/creator/"];
 
 /** Layout for every /feed route: sticky universal header, plus the side rails unless the page is standalone. */

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Loader2, X } from "lucide-react";
+import { Loader2, PenTool, X } from "lucide-react";
 import { CreatorAvatar } from "@/components/feed/CreatorAvatar";
 import { FollowButton } from "@/components/feed/FollowButton";
 import { CreatePostDialog } from "@/components/feed/CreatePostDialog";
@@ -104,6 +104,13 @@ export function Newsfeed() {
         <h1 className="font-serif text-2xl font-normal tracking-tight sm:text-3xl">Newsfeed</h1>
         <div className="flex items-center gap-2">
           <CreatePostDialog />
+          <Link
+            href="/feed/create"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
+          >
+            <PenTool className="size-3.5 text-primary" />
+            Draw &amp; Edit
+          </Link>
           <RequestPostDialog />
         </div>
       </div>
