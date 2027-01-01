@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { MousePointerClick } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, MousePointerClick, X } from "lucide-react";
 import { toast } from "sonner";
 import type { FeedPost } from "@/interfaces/feed.interface";
 import { creatorHref, filtersToQuery, relativeTime } from "@/lib/feed/utils";
@@ -39,6 +39,7 @@ export function PostCard({ post }: { post: FeedPost }) {
   const [shareOpen, setShareOpen] = useState(false);
   const [insightsOpen, setInsightsOpen] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const commentCount = usePostComments(post.id).length;
 
   if (!creator) return null;
@@ -151,14 +152,22 @@ export function PostCard({ post }: { post: FeedPost }) {
             images.length === 1 ? "grid-cols-1" : "grid-cols-2"
           )}
         >
-          {images.map((image) => (
-            <img
+          {images.map((image, idx) => (
+            <button
               key={image.id}
-              src={getMediaFileUrl(image.id)}
-              alt={image.name || "Post image"}
-              loading="lazy"
-              className="w-full rounded-lg object-contain"
-            />
+              type="button"
+              onClick={() => setLightboxIndex(idx)}
+              aria-label={`View image ${idx + 1} full screen`}
+              className="block w-full cursor-zoom-in overflow-hidden rounded-lg"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={getMediaFileUrl(image.id)}
+                alt={image.name || "Post image"}
+                loading="lazy"
+                className="w-full rounded-lg object-contain transition-transform duration-200 hover:scale-[1.01]"
+              />
+            </button>
           ))}
         </div>
       )}
@@ -240,7 +249,119 @@ export function PostCard({ post }: { post: FeedPost }) {
 
       <ShareDialog post={post} open={shareOpen} onOpenChange={setShareOpen} />
       <InsightsDialog post={post} open={insightsOpen} onOpenChange={setInsightsOpen} />
+      {lightboxIndex !== null && images[lightboxIndex] && (
+        <ImageLightbox
+          images={images}
+          index={lightboxIndex}
+          onIndexChange={setLightboxIndex}
+          onClose={() => setLightboxIndex(null)}
+        />
+      )}
     </article>
+  );
+}
+
+function ImageLightbox({
+  images,
+  index,
+  onIndexChange,
+  onClose,
+}: {
+  images: { id: string; name?: string }[];
+  index: number;
+  onIndexChange: (next: number) => void;
+  onClose: () => void;
+}) {
+  const hasMultiple = images.length > 1;
+  const active = images[index];
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      else if (hasMultiple && e.key === "ArrowLeft") onIndexChange((index - 1 + images.length) % images.length);
+      else if (hasMultiple && e.key === "ArrowRight") onIndexChange((index + 1) % images.length);
+    };
+    window.addEventListener("keydown", onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [hasMultiple, images.length, index, onClose, onIndexChange]);
+
+  if (!active) return null;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={active.name || "Image preview"}
+      onClick={onClose}
+      className="fixed inset-0 z-[100] flex cursor-zoom-out items-center justify-center bg-black/90 p-4"
+    >
+      <div className="absolute right-4 top-4 flex items-center gap-2">
+        <a
+          href={getMediaFileUrl(active.id)}
+          download={active.name || "post-image"}
+          onClick={(e) => e.stopPropagation()}
+          aria-label="Download image"
+          title="Download image"
+          className="flex size-10 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25"
+        >
+          <Download className="size-5" />
+        </a>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onClose();
+          }}
+          aria-label="Close image preview"
+          className="flex size-10 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25"
+        >
+          <X className="size-5" />
+        </button>
+      </div>
+
+      {hasMultiple && (
+        <>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onIndexChange((index - 1 + images.length) % images.length);
+            }}
+            aria-label="Previous image"
+            className="absolute left-4 top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25"
+          >
+            <ChevronLeft className="size-5" />
+          </button>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onIndexChange((index + 1) % images.length);
+            }}
+            aria-label="Next image"
+            className="absolute right-4 top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25"
+          >
+            <ChevronRight className="size-5" />
+          </button>
+          <span className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 font-mono text-xs text-white">
+            {index + 1} / {images.length}
+          </span>
+        </>
+      )}
+
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={getMediaFileUrl(active.id)}
+        alt={active.name || "Post image"}
+        onClick={(e) => e.stopPropagation()}
+        className="max-h-[92vh] max-w-[92vw] cursor-default object-contain"
+      />
+    </div>
   );
 }
 

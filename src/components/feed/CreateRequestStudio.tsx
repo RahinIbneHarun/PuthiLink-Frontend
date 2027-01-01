@@ -10,6 +10,8 @@ import {
   Magnet,
   Share2,
   Upload,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useGetFeedQuery } from "@/features/feed/feedApi";
@@ -77,21 +79,69 @@ export function CreateRequestStudio() {
   const [reqLesson, setReqLesson] = useState("");
   const [reqDesc, setReqDesc] = useState("");
 
-  // Canvas highlighter state
+  // Canvas highlighter & zoom state
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [highlighter, setHighlighter] = useState<HighlighterColor>("green");
   const [hasStrokes, setHasStrokes] = useState(false);
+  const [zoom, setZoom] = useState(1);
   const drawingRef = useRef(false);
   const lastPointRef = useRef<{ x: number; y: number } | null>(null);
 
+  const zoomIn = () => setZoom((z) => Math.min(3, Math.round((z + 0.25) * 100) / 100));
+  const zoomOut = () => setZoom((z) => Math.max(0.5, Math.round((z - 0.25) * 100) / 100));
+  const resetZoom = () => setZoom(1);
+
   const activeFile = files[activeIndex] ?? null;
   const activeIsImage = Boolean(activeFile?.type.startsWith("image/"));
+  const activeIsPdf = Boolean(
+    activeFile &&
+      (activeFile.type === "application/pdf" ||
+        activeFile.name.toLowerCase().endsWith(".pdf")),
+  );
+
+  // PDF rendering state (pdfjs-dist rendered onto the same canvas)
+  const pdfDocRef = useRef<import("pdfjs-dist").PDFDocumentProxy | null>(null);
+  const [pdfPage, setPdfPage] = useState(1);
+  const [pdfPageCount, setPdfPageCount] = useState(0);
+  const [pdfError, setPdfError] = useState(false);
+  const [pdfLoading, setPdfLoading] = useState(false);
+  const [pdfFallbackUrl, setPdfFallbackUrl] = useState<string | null>(null);
+
+  const drawPdfPage = async (
+    doc: import("pdfjs-dist").PDFDocumentProxy,
+    pageNum: number,
+  ) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const page = await doc.getPage(pageNum);
+    const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+    const renderScale = Math.min(4, Math.max(3, dpr * 2));
+    const viewport = page.getViewport({ scale: renderScale });
+
+    canvas.width = Math.max(1, Math.floor(viewport.width));
+    canvas.height = Math.max(1, Math.floor(viewport.height));
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    await page.render({ canvas, canvasContext: ctx, viewport }).promise;
+    setHasStrokes(false);
+  };
 
   const redrawBase = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
+
+    if (activeIsPdf && pdfDocRef.current && !pdfError) {
+      void drawPdfPage(pdfDocRef.current, pdfPage);
+      return;
+    }
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = "#ffffff";
@@ -103,6 +153,8 @@ export function CreateRequestStudio() {
     const url = URL.createObjectURL(activeFile);
     const img = new window.Image();
     img.onload = () => {
+      canvas.width = Math.max(1, Math.min(2000, img.naturalWidth || 900));
+      canvas.height = Math.max(1, Math.min(2000, img.naturalHeight || 620));
       const scale = Math.min(canvas.width / img.width, canvas.height / img.height);
       const w = img.width * scale;
       const h = img.height * scale;
@@ -119,10 +171,61 @@ export function CreateRequestStudio() {
   };
 
   useEffect(() => {
-    redrawBase();
-    // Redraw whenever the active file changes.
+    let cancelled = false;
+    let fallbackObjectUrl: string | null = null;
+
+    if (!activeIsPdf || !activeFile) {
+      pdfDocRef.current = null;
+      redrawBase();
+      return;
+    }
+
+    (async () => {
+      setPdfLoading(true);
+      setPdfError(false);
+      setPdfFallbackUrl(null);
+      try {
+        const pdfjsLib = await import("pdfjs-dist");
+        pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+        const data = await activeFile.arrayBuffer();
+        const doc = await pdfjsLib.getDocument({ data }).promise;
+        if (cancelled) {
+          void doc.loadingTask?.destroy?.();
+          return;
+        }
+        pdfDocRef.current = doc;
+        setPdfPageCount(doc.numPages);
+        setPdfPage(1);
+        await drawPdfPage(doc, 1);
+      } catch {
+        if (!cancelled) {
+          fallbackObjectUrl = URL.createObjectURL(activeFile);
+          setPdfFallbackUrl(fallbackObjectUrl);
+          setPdfError(true);
+        }
+      } finally {
+        if (!cancelled) setPdfLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      if (fallbackObjectUrl) URL.revokeObjectURL(fallbackObjectUrl);
+      if (pdfDocRef.current) {
+        void pdfDocRef.current.loadingTask?.destroy?.();
+        pdfDocRef.current = null;
+      }
+    };
+    // Redraw / reload whenever the active file changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeFile]);
+
+  useEffect(() => {
+    if (!activeIsPdf || !pdfDocRef.current || pdfError) return;
+    void drawPdfPage(pdfDocRef.current, pdfPage);
+    // Re-render only when the active PDF page changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pdfPage]);
 
   const getCanvasPoint = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
@@ -149,11 +252,11 @@ export function CreateRequestStudio() {
     const ctx = canvas?.getContext("2d");
     const pt = getCanvasPoint(e);
     const prev = lastPointRef.current;
-    if (!ctx || !pt || !prev) return;
+    if (!canvas || !ctx || !pt || !prev) return;
 
     ctx.save();
     ctx.strokeStyle = HIGHLIGHT_STYLES[highlighter];
-    ctx.lineWidth = 18;
+    ctx.lineWidth = Math.max(16, Math.round(canvas.width * 0.02));
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     ctx.beginPath();
@@ -176,6 +279,11 @@ export function CreateRequestStudio() {
     if (!picked.length) return;
     setFiles(picked);
     setActiveIndex(0);
+    setPdfPage(1);
+    setPdfPageCount(0);
+    setPdfError(false);
+    setPdfLoading(false);
+    setPdfFallbackUrl(null);
     e.target.value = "";
   };
 
@@ -190,7 +298,7 @@ export function CreateRequestStudio() {
 
   const buildUploadFiles = async (): Promise<File[]> => {
     const canvas = canvasRef.current;
-    if (!hasStrokes || !canvas || (activeFile && !activeIsImage)) {
+    if (!hasStrokes || !canvas || (activeFile && !activeIsImage && !activeIsPdf)) {
       return files;
     }
 
@@ -202,6 +310,7 @@ export function CreateRequestStudio() {
     const baseName = activeFile ? activeFile.name.replace(/\.[^.]+$/, "") : "canvas-note";
     const annotated = new File([blob], `${baseName}-annotated.png`, { type: "image/png" });
     if (files.length === 0) return [annotated];
+    if (activeIsPdf) return [annotated, ...files].slice(0, 5);
     return files.map((f, i) => (i === activeIndex ? annotated : f));
   };
 
@@ -262,7 +371,7 @@ export function CreateRequestStudio() {
     pageOrder === "roman" ? "Roman (I)" : pageOrder === "dot" ? "Dot (1.0)" : "Numeric (1)";
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] space-y-5">
+    <div className="w-full space-y-5">
       {/* Top action bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
         <Link
@@ -411,10 +520,18 @@ export function CreateRequestStudio() {
           </div>
 
           {/* 2-column workspace */}
-          <div className="grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(340px,1fr)]">
             {/* Left — Canvas Preview */}
             <div className="flex flex-col rounded-xl border border-border bg-muted/30 p-3">
-              <div className="relative overflow-hidden rounded-lg border border-border bg-white">
+              <div
+                onWheel={(e) => {
+                  if (!e.ctrlKey && !e.metaKey) return;
+                  e.preventDefault();
+                  if (e.deltaY < 0) zoomIn();
+                  else zoomOut();
+                }}
+                className="relative max-h-[75vh] overflow-auto rounded-lg border border-border bg-white"
+              >
                 <canvas
                   ref={canvasRef}
                   width={900}
@@ -423,8 +540,9 @@ export function CreateRequestStudio() {
                   onPointerMove={onPointerMove}
                   onPointerUp={onPointerUp}
                   onPointerLeave={onPointerUp}
+                  style={{ width: `${zoom * 100}%`, maxWidth: "none" }}
                   className={cn(
-                    "block h-auto w-full touch-none",
+                    "block h-auto touch-none",
                     highlighter !== "off" ? "cursor-crosshair" : "cursor-default",
                   )}
                 />
@@ -432,18 +550,30 @@ export function CreateRequestStudio() {
                   <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-muted-foreground">
                     <p className="text-sm font-medium">Canvas preview</p>
                     <p className="mt-1 text-xs">
-                      Upload an image to highlight directly, or sketch on this blank sheet.
+                      Upload an image or PDF to preview and highlight directly, or sketch on this blank sheet.
                     </p>
                   </div>
                 )}
-                {activeFile && !activeIsImage && (
+                {activeIsPdf && pdfLoading && (
+                  <div className="absolute inset-0 flex items-center justify-center bg-card/90 text-xs text-muted-foreground">
+                    Rendering PDF preview…
+                  </div>
+                )}
+                {activeIsPdf && pdfError && pdfFallbackUrl && (
+                  <iframe
+                    src={pdfFallbackUrl}
+                    title={activeFile?.name ?? "PDF preview"}
+                    className="absolute inset-0 h-full w-full bg-white"
+                  />
+                )}
+                {activeFile && !activeIsImage && !activeIsPdf && (
                   <div className="absolute inset-0 flex flex-col items-center justify-center bg-card/95 p-6 text-center">
                     <FileUp className="size-8 text-primary" />
                     <p className="mt-2 max-w-full truncate text-sm font-semibold text-foreground">
                       {activeFile.name}
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      {(activeFile.size / 1024).toFixed(0)} KB · attached on upload (inline PDF/PPT rendering requires backend preview API).
+                      {(activeFile.size / 1024).toFixed(0)} KB · attached on upload (browsers cannot render PowerPoint files inline without backend conversion).
                     </p>
                   </div>
                 )}
@@ -451,28 +581,83 @@ export function CreateRequestStudio() {
 
               <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-1">
                 <p className="font-mono text-xs text-muted-foreground">
-                  Page {files.length ? activeIndex + 1 : 1} of {files.length || 1} • {pageOrderLabel}
+                  {activeIsPdf && pdfPageCount > 0
+                    ? `Page ${pdfPage} of ${pdfPageCount} • ${pageOrderLabel}`
+                    : `Page ${files.length ? activeIndex + 1 : 1} of ${files.length || 1} • ${pageOrderLabel}`}
                 </p>
-                {files.length > 1 && (
-                  <div className="flex items-center gap-1.5">
+
+                <div className="flex items-center gap-2">
+                  <div className="inline-flex items-center overflow-hidden rounded-md border border-border bg-card">
                     <button
                       type="button"
-                      disabled={activeIndex <= 0}
-                      onClick={() => setActiveIndex((i) => Math.max(0, i - 1))}
-                      className="rounded border border-border bg-card px-2 py-0.5 text-xs disabled:opacity-40"
+                      onClick={zoomOut}
+                      disabled={zoom <= 0.5}
+                      aria-label="Zoom out"
+                      className="px-2 py-1 text-foreground hover:bg-muted disabled:opacity-40"
                     >
-                      Prev
+                      <ZoomOut className="size-3.5" />
                     </button>
                     <button
                       type="button"
-                      disabled={activeIndex >= files.length - 1}
-                      onClick={() => setActiveIndex((i) => Math.min(files.length - 1, i + 1))}
-                      className="rounded border border-border bg-card px-2 py-0.5 text-xs disabled:opacity-40"
+                      onClick={resetZoom}
+                      title="Reset zoom to 100%"
+                      className="border-x border-border px-2 py-1 font-mono text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground"
                     >
-                      Next
+                      {Math.round(zoom * 100)}%
+                    </button>
+                    <button
+                      type="button"
+                      onClick={zoomIn}
+                      disabled={zoom >= 3}
+                      aria-label="Zoom in"
+                      className="px-2 py-1 text-foreground hover:bg-muted disabled:opacity-40"
+                    >
+                      <ZoomIn className="size-3.5" />
                     </button>
                   </div>
-                )}
+
+                  {activeIsPdf && pdfPageCount > 1 ? (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={pdfPage <= 1}
+                        onClick={() => setPdfPage((p) => Math.max(1, p - 1))}
+                        className="rounded border border-border bg-card px-2 py-0.5 text-xs disabled:opacity-40"
+                      >
+                        Prev
+                      </button>
+                      <button
+                        type="button"
+                        disabled={pdfPage >= pdfPageCount}
+                        onClick={() => setPdfPage((p) => Math.min(pdfPageCount, p + 1))}
+                        className="rounded border border-border bg-card px-2 py-0.5 text-xs disabled:opacity-40"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  ) : (
+                    files.length > 1 && (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={activeIndex <= 0}
+                          onClick={() => setActiveIndex((i) => Math.max(0, i - 1))}
+                          className="rounded border border-border bg-card px-2 py-0.5 text-xs disabled:opacity-40"
+                        >
+                          Prev
+                        </button>
+                        <button
+                          type="button"
+                          disabled={activeIndex >= files.length - 1}
+                          onClick={() => setActiveIndex((i) => Math.min(files.length - 1, i + 1))}
+                          className="rounded border border-border bg-card px-2 py-0.5 text-xs disabled:opacity-40"
+                        >
+                          Next
+                        </button>
+                      </div>
+                    )
+                  )}
+                </div>
               </div>
             </div>
 

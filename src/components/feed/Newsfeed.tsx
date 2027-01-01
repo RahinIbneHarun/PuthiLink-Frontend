@@ -6,9 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2, PenTool, X } from "lucide-react";
 import { CreatorAvatar } from "@/components/feed/CreatorAvatar";
 import { FollowButton } from "@/components/feed/FollowButton";
-import { CreatePostDialog } from "@/components/feed/CreatePostDialog";
 import { PostCard } from "@/components/feed/PostCard";
-import { RequestPostDialog } from "@/components/feed/RequestPostDialog";
 import { useGetFeedQuery } from "@/features/feed/feedApi";
 import { useAppSelector } from "@/hooks/redux";
 import type { FeedFilters } from "@/interfaces/feed.interface";
@@ -102,17 +100,13 @@ export function Newsfeed() {
     <div className="w-full space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="font-serif text-2xl font-normal tracking-tight sm:text-3xl">Newsfeed</h1>
-        <div className="flex items-center gap-2">
-          <CreatePostDialog />
-          <Link
-            href="/feed/create"
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
-          >
-            <PenTool className="size-3.5 text-primary" />
-            Draw &amp; Edit
-          </Link>
-          <RequestPostDialog />
-        </div>
+        <Link
+          href="/feed/create"
+          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+        >
+          <PenTool className="size-3.5" />
+          Create &amp; Request Post
+        </Link>
       </div>
 
       {creator && (
