@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Search } from "lucide-react";
+import { useSearchQuery } from "@/features/search/searchApi";
 import { useGetPeopleQuery } from "@/features/social/socialApi";
 import type { FeedCreator } from "@/interfaces/feed.interface";
 import { CreatorAvatar } from "./CreatorAvatar";
@@ -11,17 +12,32 @@ import { FollowButton } from "./FollowButton";
 /** People directory & name search backed by GET /follows/people. */
 export function FriendsView() {
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [page, setPage] = useState(1);
 
-  const trimmed = search.trim();
-  const { data, isLoading, isError, refetch } = useGetPeopleQuery({
-    page,
-    limit: 10,
-    ...(trimmed ? { search: trimmed } : {}),
-  });
+  useEffect(() => {
+    const id = setTimeout(() => setDebouncedSearch(search.trim()), 250);
+    return () => clearTimeout(id);
+  }, [search]);
 
-  const people = data?.items ?? [];
-  const totalPages = data?.pagination.totalPages ?? 1;
+  const trimmed = debouncedSearch;
+  const hasSearch = trimmed.length > 0;
+
+  // Backend throws 500 when `?search=` is passed to /follows/people, so route
+  // non-empty queries through /search?type=people instead.
+  const peopleQuery = useGetPeopleQuery({ page, limit: 10 }, { skip: hasSearch });
+  const searchQuery = useSearchQuery(
+    { q: trimmed, type: "people", page, limit: 10 },
+    { skip: !hasSearch },
+  );
+
+  const isLoading = hasSearch ? searchQuery.isLoading || searchQuery.isFetching : peopleQuery.isLoading;
+  const isError = hasSearch ? searchQuery.isError : peopleQuery.isError;
+  const refetch = () => (hasSearch ? searchQuery.refetch() : peopleQuery.refetch());
+  const people = hasSearch ? (searchQuery.data?.people?.data ?? []) : (peopleQuery.data?.items ?? []);
+  const totalPages = hasSearch
+    ? (searchQuery.data?.people?.pagination.totalPages ?? 1)
+    : (peopleQuery.data?.pagination.totalPages ?? 1);
 
   return (
     <div className="w-full space-y-6">
